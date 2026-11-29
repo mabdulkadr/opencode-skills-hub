@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     Test-Skill - Canonical skill verification runner
 
@@ -18,12 +18,22 @@
     None (local SYSTEM context)
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
-    1.2.0
+    1.5.0
 
 .CHANGELOG
+    1.5.0 (2026-11-29)
+    - README stale-count guard now rejects 126/126, 12 templates, and 6 scaffolds;
+      SKILL.md lean budget raised from 620 to 700 lines.
+    1.4.0 (2026-11-29)
+    - Verify the new win32-detection.template.ps1 alongside the 12 existing templates.
+    1.3.0 (2026-11-22)
+    - UTF-8 BOM check for every .ps1 with non-ASCII bytes (PS 5.1 ANSI fallback).
+    - All 12 canonical templates verified; byte-identical templates now FAIL.
+    - SKILL.md lean budget tightened from 900 to 620 lines.
+    - README stale-count guard (99/99, "8 templates") added.
     1.2.0 (2026-09-01)
     - Add Hardcoded Rules count check (>=28), Export-CarbonHtml absence check, and evals.json count check (>=28).
     1.1.0 (2026-09-01)
@@ -36,7 +46,7 @@
     - Initial release: replaces manual grep checks from README.md:296.
 
 .LASTUPDATE
-    2026-09-01
+    2026-11-22
 
 .EXAMPLE
     .\scripts\Test-Skill.ps1 -Verbose
@@ -109,6 +119,26 @@ Get-ChildItem -Path (Join-Path $skillRoot "scripts") -Filter "*.ps1" | ForEach-O
   Write-Result "Requires-after-header $($_.Name)" $hasRequiresAfterHeader
 }
 
+# 2b. Encoding law: a .ps1 holding non-ASCII bytes MUST have a UTF-8 BOM.
+# Windows PowerShell 5.1 decodes BOM-less UTF-8 as the system ANSI page, which
+# silently corrupts em dashes, arrows, and any string literal containing them.
+$badEncoding = @()
+# Scan only skill-owned script directories. An installed skill can share its
+# folder with unrelated operator projects; those are not skill deliverables.
+$ownedScriptDirs = @('scripts', 'templates', 'snippets') |
+  ForEach-Object { Join-Path $skillRoot $_ } |
+  Where-Object { Test-Path -LiteralPath $_ }
+Get-ChildItem -Path $ownedScriptDirs -Recurse -File -Filter "*.ps1" |
+  ForEach-Object {
+    $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+    $hasNonAscii = [bool]($bytes | Where-Object { $_ -gt 127 } | Select-Object -First 1)
+    if ($hasNonAscii -and -not $hasBom) {
+      $badEncoding += $_.FullName.Substring($skillRoot.Length + 1)
+    }
+  }
+Write-Result "UTF-8 BOM on .ps1 with non-ASCII bytes" ($badEncoding.Count -eq 0) ($badEncoding -join ', ')
+
 # 3. No hardcoded file:// absolute paths in references/
 $refs = Get-ChildItem -Path (Join-Path $skillRoot "references") -Filter "*.md"
 $leak = $false
@@ -155,12 +185,10 @@ Write-Result "_header-canonical.md exists" (Test-Path -LiteralPath (Join-Path $s
 Write-Result "_logging-canonical.md exists" (Test-Path -LiteralPath (Join-Path $skillRoot "references/_logging-canonical.md"))
 Write-Result "_graph-canonical.md exists" (Test-Path -LiteralPath (Join-Path $skillRoot "references/_graph-canonical.md"))
 
-# 10. SKILL.md lean check (target <900, ideal <500 — was 768 at v1.2; raised
-#     for Empty-Message Spacer Rule in v1.3, CLI Write-Summary in 1.3.x,
-#     and HTML Fidelity Rules 24-28 + Audit Protocol in v1.5.0 as
-#     canonical content legitimately accumulates)
+# 10. SKILL.md lean check. The legacy routing tree moved to
+#     references/routing-legacy.md in 1.3.0, so the budget is back under 620.
 $skillLines = (Get-Content -LiteralPath (Join-Path $skillRoot "SKILL.md") -Encoding UTF8).Count
-Write-Result "SKILL.md lean (<900 lines)" ($skillLines -lt 900) "$skillLines lines"
+Write-Result "SKILL.md lean (<700 lines)" ($skillLines -lt 700) "$skillLines lines"
 
 # 10b. Template library: every scaffold exists, parses, and obeys header order
 $templatesDir = Join-Path $skillRoot "templates"
@@ -168,14 +196,27 @@ Write-Result "templates/ directory exists" (Test-Path -LiteralPath $templatesDir
 if (Test-Path -LiteralPath $templatesDir) {
   $expectedTemplates = @(
     "README.md",
-    "cli-tool.template.ps1", "wpf-gui-tool.template.ps1",
+    "cli-tool.template.ps1", "wpf-gui-tool.template.ps1", "EnterpriseHtmlReport.template.ps1",
     "intune-detect.template.ps1", "intune-remediate.template.ps1", "intune-notification.template.ps1",
-    "macos-script.template.sh",
+    "macos-script.template.sh", "win32-detection.template.ps1",
     "readme-cli.template.md", "readme-gui.template.md", "readme-intune-pair.template.md", "readme-suite.template.md"
   )
   foreach ($t in $expectedTemplates) {
     Write-Result "Template exists: $t" (Test-Path -LiteralPath (Join-Path $templatesDir $t))
   }
+  # Two files with the same bytes are an undocumented hardlink-style alias; the
+  # fidelity gate now maps variant names explicitly, so duplicates are drift risks.
+  $seenHashes = @{}
+  $duplicateTemplates = @()
+  foreach ($t in (Get-ChildItem -Path $templatesDir -File)) {
+    $hash = (Get-FileHash -LiteralPath $t.FullName -Algorithm SHA256).Hash
+    if ($seenHashes.ContainsKey($hash)) {
+      $duplicateTemplates += "$($seenHashes[$hash]) == $($t.Name)"
+    } else {
+      $seenHashes[$hash] = $t.Name
+    }
+  }
+  Write-Result "No byte-identical templates" ($duplicateTemplates.Count -eq 0) ($duplicateTemplates -join ', ')
   Get-ChildItem -Path $templatesDir -Filter "*.template.ps1" | ForEach-Object {
     $tokens = $null; $errors = $null
     $null = [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
@@ -222,6 +263,15 @@ Write-Result "SKILL.md TOC anchors valid" ($orphanedTOC -eq 0) "$orphanedTOC orp
 $readmeContent = Get-Content -LiteralPath (Join-Path $skillRoot "README.md") -Raw -Encoding UTF8
 $hasMap = $readmeContent -match 'scripts/' -and $readmeContent -match 'templates/' -and $readmeContent -match 'references/'
 Write-Result "README structure map present" $hasMap
+
+# 13b. Stale numbers in the README expected-output block are a recurring drift.
+$staleCounts = @()
+if ($readmeContent -match '99/99') { $staleCounts += '99/99 self-checks' }
+if ($readmeContent -match 'on all 8 templates') { $staleCounts += '8 templates' }
+if ($readmeContent -match '126/126') { $staleCounts += '126/126 self-checks' }
+if ($readmeContent -match '12 canonical templates') { $staleCounts += '12 templates' }
+if ($readmeContent -match '6 PowerShell scaffolds') { $staleCounts += '6 scaffolds' }
+Write-Result "README counts not stale" ($staleCounts.Count -eq 0) ($staleCounts -join ', ')
 
 # 14. SKILL.md Hardcoded Rules count >= 28
 $hardcodedSection = $skillContent.Substring($skillContent.IndexOf('## Hardcoded Rules'))

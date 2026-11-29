@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     Test-ToolCompliance
 
@@ -35,12 +35,33 @@
     Standard user (no elevation required)
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
-    1.4.0
+    1.8.0
 
 .CHANGELOG
+    1.8.0 (2026-11-29)
+    - Win32 detection mode now requires BOTH Win32 and Detection in .TAGS, avoiding
+      false positives on tools merely tagged Win32.
+    - Empty or unreadable files now produce a clean FAIL instead of a parser exception.
+    1.7.0 (2026-11-29)
+    - Win32 detection mode: scripts with .TAGS containing Win32 and Detection are
+      validated as OUT-DETECT (exit 0/1 only), never as Proactive Remediation pairs.
+      Pair fields and exit 2 are no longer required for these scripts.
+    1.6.0 (2026-11-22)
+    - Smart Routing v2 gates implemented: OUT-ACTION with report artifacts FAILs,
+      OUT-REPORT without dual CSV+HTML FAILs, PLAT-M365 with device APIs FAILs.
+      Detected route printed as an INFO line (Hardcoded Rule 29).
+    - Alias gate scans code only (comments/here-strings/strings stripped); 'gci',
+      'ft', 'select', 'where' FAIL, '?' and '%' WARN with manual-review note.
+    - Self-checks use $PSCommandPath instead of hard-coded own filename; the
+      Write-Log and Initialize-Log exemptions are property-based.
+    - Empty-catch, MessageBox, exit-code, and post-verification checks now scan
+      code only; Intune pairs FAIL when any of exit 0/1/2 is missing.
+    1.5.0 (2026-09-16)
+    - Log-folder exclusivity gate: FAIL any non-pair script referencing
+      IntuneLogs (Type 2 only); canonical Write-Log.ps1 exempt.
     1.4.0 (2026-09-01)
     - Header order gate: strictly verify canonical field sequence (HEADER LAW).
     - Law 4 zero-tolerance: FAIL on unguarded empty catch blocks.
@@ -59,7 +80,7 @@
     README contract, and Intune pair headers.
 
 .LASTUPDATE
-    2026-09-01
+    2026-11-29
 
 .EXAMPLE
     .\Test-ToolCompliance.ps1 -ToolPath C:\Pairs\detect-bitlocker.ps1, C:\Pairs\remediate-bitlocker.ps1
@@ -90,6 +111,10 @@ $ErrorActionPreference = 'Stop'
 $script:FailCount = 0
 $script:WarnCount = 0
 
+# Self-checks are tied to this file's actual path, not a hard-coded filename,
+# so a renamed copy of the gate still skips only its own regex literals.
+$selfPath = if ($PSCommandPath) { (Resolve-Path -LiteralPath $PSCommandPath).Path } else { '' }
+
 function Write-Check {
     param(
         [ValidateSet('PASS', 'WARN', 'FAIL', 'INFO', 'SKIP')][string]$Status,
@@ -107,9 +132,9 @@ function Write-Check {
 }
 
 function Test-IsGuiScript {
-    param([string]$Content, [string]$FileName)
+    param([string]$Content, [string]$FileName, [bool]$IsSelf = $false)
 
-    if ($FileName -eq 'Test-ToolCompliance.ps1') { return $false }
+    if ($IsSelf) { return $false }
 
     # Mentioning XamlReader alone is not enough - XAML validators and build tools
     # reference the same namespaces. Classify as GUI only when the script actually
@@ -122,7 +147,9 @@ function Test-IsGuiScript {
 
 function Test-IsIntunePairMember {
     param([string]$FileName)
-    return ($FileName -match '^detect-|^remediate-')
+    # Delivered pairs use detect-<name>.ps1 / remediate-<name>.ps1; the skill's
+    # own scaffolds use intune-detect.template.ps1 / intune-remediate.template.ps1
+    return ($FileName -match '^(detect-|remediate-|intune-detect|intune-remediate)')
 }
 
 function Get-HeaderFieldNames {
@@ -146,12 +173,29 @@ foreach ($toolFile in $ToolPath) {
 
     $fileName = Split-Path $toolFile -Leaf
     $content  = Get-Content -LiteralPath $toolFile -Raw -Encoding UTF8
+    if ([string]::IsNullOrWhiteSpace($content)) {
+        Write-Check -Status 'FAIL' -Name 'File has content' -Detail 'Empty or unreadable file'
+        continue
+    }
+    $resolvedTool = (Resolve-Path -LiteralPath $toolFile).Path
+    $isSelf   = ($selfPath -and $resolvedTool -eq $selfPath)
+
+    # Code-only view: every structural check below uses this so comments and
+    # help prose cannot create false PASS or false FAIL results.
+    $codeWithoutComments = ($content -split "`n" | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
 
     Write-Host ""
     Write-Host ("=== Compliance: {0} ===" -f $fileName) -ForegroundColor White
 
-    $isGui   = Test-IsGuiScript -Content $content -FileName $fileName
+    $isGui   = Test-IsGuiScript -Content $content -FileName $fileName -IsSelf $isSelf
     $isPair  = Test-IsIntunePairMember -FileName $fileName
+    # Win32 app custom detection is NOT a Proactive Remediation pair: it uses only
+    # exit 0/1 and never declares .REMEDIATIONTYPE/.PAIRSCRIPT. Detect it from the
+    # canonical header tags so filenames never have to rely on the detect- prefix.
+    $tagsMatch = [regex]::Match($content, '(?s)<#.*?\.TAGS\s*\r?\n\s*([^\r\n]+)')
+    $tagLine = if ($tagsMatch.Success) { $tagsMatch.Groups[1].Value } else { '' }
+    $isWin32Detection = ($tagLine -match '\bWin32\b') -and ($tagLine -match '\bDetection\b')
+    if ($isWin32Detection) { $isPair = $false }
 
     # ---------------------------------------------------------------
     # Universal checks (every script type)
@@ -225,10 +269,9 @@ foreach ($toolFile in $ToolPath) {
     }
 
     # Empty catches: Law 4 forbids empty catch {} blocks.
-    if ($fileName -eq 'Test-ToolCompliance.ps1') {
+    if ($isSelf) {
         Write-Check -Status 'PASS' -Name 'No empty catch blocks (Law 4)'
     } else {
-        $codeWithoutComments = ($content -split "`n" | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
         $emptyCatches = 0
         foreach ($m in [regex]::Matches($codeWithoutComments, 'catch\s*\{\s*\}')) {
             $emptyCatches++
@@ -240,25 +283,39 @@ foreach ($toolFile in $ToolPath) {
         }
     }
 
-    $arabicHits = [regex]::Matches($content, '[\u0600-\u06FF]').Count
-    if ($arabicHits -gt 0) {
-        Write-Check -Status 'FAIL' -Name 'English-only content (Law 11)' -Detail "$arabicHits Arabic characters found"
+    # Law 11: no human language other than English in code, comments, headers.
+    # Covers Arabic, Cyrillic, CJK, Kana and Hangul; typographic punctuation and
+    # README emoji are not letters and are deliberately allowed.
+    $nonEnglishHits = [regex]::Matches($content, '[\u0600-\u06FF\u0750-\u077F\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]').Count
+    if ($nonEnglishHits -gt 0) {
+        Write-Check -Status 'FAIL' -Name 'English-only content (Law 11)' -Detail "$nonEnglishHits non-English letters found"
     } else {
         Write-Check -Status 'PASS' -Name 'English-only content (Law 11)'
     }
 
-    $aliasHits = [regex]::Matches($content, '(?<![-\w])(gci|select|where)(?![-\w])\s').Count
-    if ($aliasHits -gt 0) {
-        Write-Check -Status 'FAIL' -Name 'No bare aliases (Law 3)' -Detail "$aliasHits suspicious hits - review manually"
+    # Law 3 scans CODE only. Comment/help prose may use ordinary English words
+    # such as "select the device"; stripping comments, here-strings and quoted
+    # strings avoids the false positives that previously forced prose rewrites.
+    $aliasCode = $codeWithoutComments -replace '(?ms)@"[\s\S]*?"@', '' -replace "(?ms)@'[\s\S]*?'@", ''
+    $aliasCode = $aliasCode -replace '(?m)''[^''\r\n]*''', '' -replace '(?m)"[^"\r\n]*"', ''
+    $hardAliasHits = [regex]::Matches($aliasCode, '(?i)(?<![-\w.])(gci|ft|select|where)(?![-\w])').Count
+    if ($hardAliasHits -gt 0) {
+        Write-Check -Status 'FAIL' -Name 'No bare aliases (Law 3)' -Detail "$hardAliasHits bare gci/ft/select/where in code"
     } else {
         Write-Check -Status 'PASS' -Name 'No bare aliases (Law 3)'
+    }
+    # '?' and '%' are also banned as aliases but are legitimate regex/modulo
+    # operators, so they are advisory rather than a hard FAIL.
+    $softAliasHits = [regex]::Matches($aliasCode, '(?<![\w$])\?(?![\w=])|(?<![\w])%(?![=\w])').Count
+    if ($softAliasHits -gt 0) {
+        Write-Check -Status 'WARN' -Name 'Possible ? / % aliases (Law 3)' -Detail "$softAliasHits hit(s) - confirm each is not a regex quantifier or modulo operator"
     }
 
     # ---------------------------------------------------------------
     # ICON LAW (critical drift vector)
     # ---------------------------------------------------------------
 
-    if ($fileName -eq 'Test-ToolCompliance.ps1') {
+    if ($isSelf) {
         Write-Check -Status 'PASS' -Name 'ICON LAW: zero symbol fonts'
     } else {
         $fontHits = [regex]::Matches($content, 'Segoe\s*(MDL2|Fluent|UI\s*Symbol)').Count
@@ -336,16 +393,21 @@ foreach ($toolFile in $ToolPath) {
             Write-Check -Status 'FAIL' -Name 'Single Add_Closing handler' -Detail 'More than one Add_Closing handler found'
         }
 
-        if ($content -match 'MessageBox\.Show') {
+        if ($codeWithoutComments -match 'MessageBox\.Show') {
             Write-Check -Status 'FAIL' -Name 'No MessageBox (use toast pattern L)'
         } else {
             Write-Check -Status 'PASS' -Name 'No MessageBox'
         }
 
-        if ($content -match 'Guard-Action') {
-            Write-Check -Status 'PASS' -Name 'Guard-Action present'
-        } else {
+        $guardCount = [regex]::Matches($codeWithoutComments, 'Guard-Action').Count
+        if ($guardCount -eq 0) {
             Write-Check -Status 'FAIL' -Name 'Guard-Action present' -Detail 'Pattern H missing - every interactive button must be guarded'
+        } else {
+            Write-Check -Status 'PASS' -Name 'Guard-Action present'
+            $clickCount = [regex]::Matches($codeWithoutComments, 'Add_Click').Count
+            if ($clickCount -gt $guardCount) {
+                Write-Check -Status 'WARN' -Name 'Guard coverage' -Detail "$clickCount click handlers vs $guardCount guards - verify every button is guarded"
+            }
         }
     }
 
@@ -353,7 +415,14 @@ foreach ($toolFile in $ToolPath) {
     # Intune pair checks
     # ---------------------------------------------------------------
 
-    if ($isPair) {
+    if ($isWin32Detection) {
+        Write-Check -Status 'PASS' -Name 'Win32 detection mode (exit 0/1 only)' -Detail 'No remediation pair; exit 2 must not be used'
+        $win32Code = (($content -replace '(?s)<#.*?#>', '') -split "`n" | Where-Object { $_ -notmatch '^\s*#' }) -join "`n"
+        if ($win32Code -match '\bexit\s+2\b') {
+            Write-Check -Status 'FAIL' -Name 'No exit 2 in Win32 detection' -Detail 'Win32 custom detection distinguishes detected (0) from not detected (1) only'
+        }
+    }
+    elseif ($isPair) {
         foreach ($field in @('REMEDIATIONTYPE','PAIRSCRIPT')) {
             if ($headerFields -contains $field) {
                 Write-Check -Status 'PASS' -Name ("Pair header field .$field")
@@ -368,19 +437,71 @@ foreach ($toolFile in $ToolPath) {
             Write-Check -Status 'FAIL' -Name 'Logs to <SystemDrive>\IntuneLogs\<SolutionName>'
         }
 
-        if ($content -match 'exit\s+2') {
-            Write-Check -Status 'PASS' -Name 'Exit code 2 reserved for script errors'
+        $missingExits = @('0', '1', '2') | Where-Object { $codeWithoutComments -notmatch ('\bexit\s+' + $_ + '\b') }
+        if ($missingExits.Count -eq 0) {
+            Write-Check -Status 'PASS' -Name 'Canonical pair exit codes 0/1/2'
         } else {
-            Write-Check -Status 'WARN' -Name 'Exit code 2 reserved for script errors' -Detail 'No exit 2 path found - crashed detections would be misread as non-compliant'
+            Write-Check -Status 'FAIL' -Name 'Canonical pair exit codes 0/1/2' -Detail "missing: exit $($missingExits -join ', exit ')"
         }
 
         if ($fileName -match '^remediate-') {
-            if ($content -match 'PostCheckStatus|post-verif|verificationPassed') {
+            if ($codeWithoutComments -match 'PostCheckStatus|post-verif|verificationPassed|\$postCheck|Invoke-.*Detection') {
                 Write-Check -Status 'PASS' -Name 'Post-remediation verification'
             } else {
                 Write-Check -Status 'FAIL' -Name 'Post-remediation verification' -Detail 'Remediation must verify the fix after applying it'
             }
         }
+    } else {
+        # Log-folder exclusivity: IntuneLogs is reserved for Type 2 Intune pairs.
+        # Type 1 GUI -> %LOCALAPPDATA%\<ToolName>\Logs\, Type 3 general CLI ->
+        # C:\ProgramData\<ToolName>\Logs\. The canonical helper Write-Log.ps1
+        # itself is exempt (it implements both branches by -Type).
+        # The canonical log helper implements the Intune branch in one file; a
+        # tool that inlines it verbatim therefore legitimately names IntuneLogs.
+        $isCanonicalLogHelper = ($content -match 'function\s+Initialize-Log') -and ($content -match '\$Type\s*-eq\s*[''"]Intune[''"]')
+        if (-not $isSelf -and -not $isCanonicalLogHelper -and $content -match 'IntuneLogs') {
+            Write-Check -Status 'FAIL' -Name 'No IntuneLogs outside Intune pairs' -Detail 'IntuneLogs is Type 2 only - use %LOCALAPPDATA% (GUI) or C:\ProgramData (general CLI)'
+        } else {
+            Write-Check -Status 'PASS' -Name 'No IntuneLogs outside Intune pairs'
+        }
+    }
+
+    # ---------------------------------------------------------------
+    # Smart Routing v2 gates (SKILL.md Hardcoded Rule 29)
+    # ---------------------------------------------------------------
+    $headerBlock = if ($content -match '(?s)<#(.*?)#>') { $Matches[1] } else { '' }
+    $tagsLine = [regex]::Match($headerBlock, '(?m)^\s*\.TAGS\s*\r?\n\s*([^\r\n]+)').Groups[1].Value
+    $usesGraph = $content -match 'Connect-GraphAuth|Get-MgGraphAllPages|Invoke-MgGraphRequest|graph\.microsoft\.com|Microsoft\.Graph'
+    $definesReportHelper = $content -match 'function\s+Export-StandardHtmlReport'
+    $hasHtmlHelper = $content -match 'Export-StandardHtmlReport|Get-StandardHtmlHead'
+    $hasReportsRef = $content -match 'Reports\\|Reports/'
+    $hasDeviceApi = $content -match 'Get-CimInstance|Get-WmiObject|HKLM:|HKLM\\|Win32_'
+    $hasActionTags = $tagsLine -match 'Remediation|Cleanup|Action|Fix'
+    $hasReportTags = $tagsLine -match 'Reporting|Inventory|Compliance|Health|Audit|Diagnostics'
+
+    # GUI wins; an action pair wins over a generic "Compliance" report tag
+    # (remediation scripts often carry both). A pure report tag selects OUT-REPORT.
+    if ($isGui) { $route = 'OUT-GUI' }
+    elseif ($isWin32Detection) { $route = 'OUT-DETECT' }
+    elseif ($isPair -or $hasActionTags) { $route = 'OUT-ACTION' }
+    elseif ($hasReportTags -or $hasHtmlHelper) { $route = 'OUT-REPORT' }
+    else { $route = 'OUT-UNDECLARED' }
+
+    if ($isPair -and $usesGraph) { $platform = 'PLAT-INTUNE' }
+    elseif ($usesGraph) { $platform = 'PLAT-M365' }
+    elseif ($content -match '#!/bin/bash|\bmacos\b|\bbash\b') { $platform = 'PLAT-MAC' }
+    else { $platform = 'PLAT-WIN' }
+
+    Write-Check -Status 'INFO' -Name "Route: $route x $platform"
+
+    if (-not $isSelf -and $route -eq 'OUT-ACTION' -and ($hasHtmlHelper -or $hasReportsRef)) {
+        Write-Check -Status 'FAIL' -Name 'OUT-ACTION is console-only' -Detail 'Remove HTML helpers and Reports\ references, or reclassify as OUT-REPORT'
+    }
+    if (-not $isSelf -and $route -eq 'OUT-REPORT' -and -not $definesReportHelper -and (-not $hasHtmlHelper -or -not ($content -match 'Export-Csv'))) {
+        Write-Check -Status 'FAIL' -Name 'OUT-REPORT dual export' -Detail 'OUT-REPORT must call Export-Csv and Export-StandardHtmlReport in Reports\'
+    }
+    if (-not $isSelf -and $platform -eq 'PLAT-M365' -and $hasDeviceApi) {
+        Write-Check -Status 'FAIL' -Name 'PLAT-M365 device API boundary' -Detail 'Cloud scripts must not use HKLM, CIM/WMI, or Win32_ classes'
     }
 
     # ---------------------------------------------------------------
@@ -405,7 +526,7 @@ foreach ($toolFile in $ToolPath) {
 
     if ($content -match '(?m)^\s*\$SolutionName\s*=\s*[''"]([^''"]+)[''"]') {
         $solName = $Matches[1]
-        if ($solName -match '^[a-z]' -or $solName -match '\s' -or $solName -match '^[A-Z][a-z0-9]*-[a-z]') {
+        if ($solName -cmatch '^[a-z]' -or $solName -match '\s' -or $solName -cmatch '^[A-Z][a-z0-9]*-[a-z]') {
             Write-Check -Status 'FAIL' -Name 'SolutionName PascalCase casing' -Detail "SolutionName '$solName' is not PascalCase (must match folder identity without lowercase initials)"
         } else {
             Write-Check -Status 'PASS' -Name 'SolutionName PascalCase casing'
@@ -432,7 +553,7 @@ foreach ($toolFile in $ToolPath) {
 
     if ($isGui) {
         Write-Check -Status 'SKIP' -Name 'Canonical CLI Write-Summary (GUI script)'
-    } elseif ($fileName -eq 'Write-Log.ps1') {
+    } elseif ($content -match 'function\s+Write-Summary') {
         Write-Check -Status 'PASS' -Name 'Canonical CLI Write-Summary'
     } else {
         $handRolledSummary = ($content -match 'Summary : \{0\} ok')

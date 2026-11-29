@@ -1,3 +1,47 @@
+<#
+.TITLE
+    install
+
+.SYNOPSIS
+    OpenCode Skills Hub - Installer (Windows PowerShell)
+
+.DESCRIPTION
+    Copies the bundled skills, agents, commands and rules into the current user's
+    OpenCode configuration directory (%USERPROFILE%\.config\opencode).
+
+    Usage: .\install.ps1 [-All] [-Skills] [-Agents] [-Commands] [-Rules]
+
+.TAGS
+    OpenCode,Installer,Skills,Hub
+
+.PLATFORM
+    Windows
+
+.PERMISSIONS
+    Writes to $env:USERPROFILE\.config\opencode for the current user; no elevation required.
+
+.AUTHOR
+    Mohammad Abdelkader Omar
+
+.VERSION
+    1.0
+
+.CHANGELOG
+    1.0 - Initial release.
+
+.LASTUPDATE
+    2026-11-29
+
+.EXAMPLE
+    .\install.ps1 -All
+    Installs skills, agents, commands and rules.
+
+.NOTES
+    Restart OpenCode to load the installed items.
+#>
+
+#Requires -Version 5.1
+
 # OpenCode Skills Hub - Installer (Windows PowerShell)
 # Usage: .\install.ps1 [-All] [-Skills] [-Agents] [-Commands] [-Rules]
 param(

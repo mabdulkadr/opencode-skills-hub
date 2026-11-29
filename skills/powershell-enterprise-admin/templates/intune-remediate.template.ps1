@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     Remediation - [What It Fixes]
 
@@ -35,7 +35,7 @@
     None (local SYSTEM context) - [state what it actually does locally]
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
     1.0.0

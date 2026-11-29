@@ -24,9 +24,56 @@ jobs:
             }
           }
           if ($failed -gt 0) { exit 1 }
-      - name: Run Pester smoke tests
+      - name: Validate skill definitions
         shell: pwsh
         run: |
-          Set-PSRepository PSGallery -InstallationPolicy Trusted
-          Install-Module Pester -Force -Scope CurrentUser -SkipPublisherCheck
-          if (Test-Path ./tests) { Invoke-Pester -Path ./tests -CI }
+          $bad = @()
+          $dirs = @(Get-ChildItem -Path skills -Directory)
+          foreach ($d in $dirs) {
+            $f = Join-Path $d.FullName 'SKILL.md'
+            if (-not (Test-Path -LiteralPath $f)) { $bad += "$($d.Name): missing SKILL.md"; continue }
+            $t = Get-Content -LiteralPath $f -Raw -Encoding UTF8
+            if ($t -notmatch '(?m)^name:\s*\S') { $bad += "$($d.Name): missing frontmatter name" }
+            if ($t -notmatch '(?m)^description:\s*\S') { $bad += "$($d.Name): missing frontmatter description" }
+          }
+          $readme = Get-Content -LiteralPath 'README.md' -Raw -Encoding UTF8
+          $countMatch = [regex]::Match($readme, 'Skills-(\d+)-')
+          if (-not $countMatch.Success) { $bad += 'README badge Skills-N missing' }
+          else {
+            $expected = [int]$countMatch.Groups[1].Value
+            if ($dirs.Count -ne $expected) { $bad += "skill count $($dirs.Count) != README badge $expected" }
+          }
+          $catalog = Get-Content -LiteralPath 'docs/SKILLS.md' -Raw -Encoding UTF8
+          foreach ($d in $dirs) {
+            $skillText = Get-Content -LiteralPath (Join-Path $d.FullName 'SKILL.md') -Raw -Encoding UTF8
+            $name = [regex]::Match($skillText, '(?m)^name:\s*(\S+)').Groups[1].Value
+            $needle = [char]96 + $name + [char]96
+            if ($name -and $catalog -notmatch [regex]::Escape($needle)) { $bad += "$name missing from docs/SKILLS.md" }
+          }
+          if ($bad.Count -gt 0) { $bad | ForEach-Object { Write-Error $_ }; exit 1 }
+      - name: Run skill self-tests
+        shell: powershell
+        run: |
+          $tests = @(Get-ChildItem -Path skills -Recurse -Filter 'Test-Skill.ps1' -File)
+          foreach ($t in $tests) {
+            Write-Host "== $($t.FullName) =="
+            & $t.FullName
+            if ($LASTEXITCODE -ne 0) { Write-Error "Self-test failed: $($t.FullName)"; exit 1 }
+          }
+      - name: Test Windows installer into temp config
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP 'hub-install-test'
+          $env:USERPROFILE = $tmp
+          .\install.ps1 -All
+          if (-not (Test-Path (Join-Path $tmp '.config\opencode\skills\powershell-enterprise-admin\SKILL.md'))) { throw 'install.ps1 did not copy skills' }
+
+  install-sh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test bash installer into temp config
+        run: |
+          export HOME="$RUNNER_TEMP/hub-install-test"
+          bash ./install.sh --all
+          test -f "$HOME/.config/opencode/skills/powershell-enterprise-admin/SKILL.md"

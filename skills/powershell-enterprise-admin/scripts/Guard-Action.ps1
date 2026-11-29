@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     Guard-Action
 
@@ -20,7 +20,7 @@
     None (local execution)
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
     1.1.1

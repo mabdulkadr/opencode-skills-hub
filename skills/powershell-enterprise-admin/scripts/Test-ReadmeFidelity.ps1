@@ -39,12 +39,16 @@
     Standard user (no elevation required)
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
-    1.1.0
+    1.2.0
 
 .CHANGELOG
+    1.2.0 (2026-11-22)
+    - Explicit variant-to-template map: 'intune-pair' and 'suite' are the canonical
+      names; 'intune' and 'basic' remain as backward-compatible aliases. The
+      former hardlink duplicate files were removed; no drift risk remains.
     1.1.0 (2026-08-25)
     - Heading check upgraded from strict equality to ORDERED SUBSEQUENCE: the
       template's mandatory sections must appear in order at matching levels,
@@ -57,15 +61,16 @@
       automated fidelity gate existed.
 
 .LASTUPDATE
-    2026-08-25
+    2026-11-22
 
 .EXAMPLE
     .\Test-ReadmeFidelity.ps1 -ReadmePath C:\Tools\README.md -Variant gui
     Verifies a WPF GUI project README against the GUI variant template.
 
 .EXAMPLE
-    .\Test-ReadmeFidelity.ps1 -ReadmePath C:\Pairs\README.md -Variant intune
-    Verifies an Intune remediation pair README against its variant.
+    .\Test-ReadmeFidelity.ps1 -ReadmePath C:\Pairs\README.md -Variant intune-pair
+    Verifies an Intune remediation pair README against its canonical variant
+    ('intune' is accepted as a backward-compatible alias).
 
 .NOTES
     - Exit codes: 0 = faithful (no FAIL), 1 = at least one FAIL.
@@ -80,7 +85,7 @@ param(
     [string]$ReadmePath,
 
     [Parameter(Mandatory = $false)]
-    [ValidateSet('gui', 'cli', 'intune', 'basic')]
+    [ValidateSet('gui', 'cli', 'intune-pair', 'suite', 'intune', 'basic')]
     [string]$Variant = 'gui',
 
     # Resolved after param block: $PSScriptRoot is unreliable inside param
@@ -125,7 +130,14 @@ if (-not (Test-Path -LiteralPath $ReadmePath)) {
 }
 $readme = Get-Content -LiteralPath $ReadmePath -Raw -Encoding UTF8
 
-$templateFile = Join-Path $TemplateDir ("readme-{0}.template.md" -f $Variant)
+# Canonical variants are gui / cli / intune-pair / suite. The legacy names
+# 'intune' and 'basic' map to the same canonical templates (no hardlinks needed).
+$templateVariant = switch ($Variant) {
+    'intune' { 'intune-pair' }
+    'basic'  { 'suite' }
+    default  { $Variant }
+}
+$templateFile = Join-Path $TemplateDir ("readme-{0}.template.md" -f $templateVariant)
 if (-not (Test-Path -LiteralPath $templateFile)) {
     Write-Check -Status 'FAIL' -Name 'Variant template found' -Detail $templateFile
     exit 1
@@ -169,7 +181,7 @@ switch ($Variant) {
             Write-Check -Status 'FAIL' -Name 'GUI variant badges (UI + Theme)'
         }
     }
-    'intune' {
+    { $_ -in @('intune', 'intune-pair') } {
         if ($heroSlice -match 'Intune') {
             Write-Check -Status 'PASS' -Name 'Intune variant badge'
         } else {

@@ -1,6 +1,6 @@
 # Known Pitfalls — PS 5.1 WPF
 
-Every crash listed here was debugged in production, and the fix is included. Read this file before you start writing WPF; these are the 21+ ways to crash the tool at ShowDialog or runtime.
+Every crash listed here was debugged in production. The fix is included. Read this file before you start writing WPF — these are the 21+ ways to crash the tool at ShowDialog or runtime.
 
 ---
 
@@ -1136,7 +1136,7 @@ WEAK scripts had KPIs like `@{value=$ok; label='Targets OK'}` — generic counte
 
 ## Pitfall: HTML Uses Carbon Dark; WPF Uses Tailwind Slate — Never Mix
 
-Carbon Dark: `#0f62fe`, IBM Plex Sans/Mono, `#161616` background. Slate: `#3B82F6`, Segoe UI Variable, `#F1F5F9`. Helper name `Export-ProfessionalHtmlReport` has no "Carbon" in it; inline CSS hex codes carry no token names — easy to conflate.
+Carbon Dark: `#0f62fe`, IBM Plex Sans/Mono, `#161616` background. Slate: `#3B82F6`, Segoe UI Variable, `#F1F5F9`. The canonical helper is `Export-StandardHtmlReport`; its name has no "Carbon" in it, and inline CSS hex codes carry no token names - easy to conflate.
 
 ```powershell
 # ❌ Slate token in HTML
@@ -1247,4 +1247,34 @@ $html = Get-Content $htmlPath -Raw
 
 **Rules:**
 1. After fixing HTML fidelity, verify with three gates: (1) Parser 0 errors, (2) script runs and produces HTML, (3) row/cell/badge counts match expected before vs after.
+
+---
+
+## Library Audit Pitfalls (2026-11-22)
+
+These are repository-level failures found across the public script library. They are not PS 5.1 runtime crashes, but each one ships a broken or risky deliverable.
+
+### `<#!` instead of `<#`
+A trailing `!` on the comment-help opener makes PowerShell ignore the entire block. `Get-Help -Name <path>` then returns only the syntax line. Fix is a one-character edit; verify with `Get-Help` before and after.
+
+### Reordering fields does not restore Get-Help
+With custom dotted keywords (`.TAGS`, `.PLATFORM`, `.PERMISSIONS`, ...) anywhere in the block, moving `.SYNOPSIS` above `.TITLE` still leaves `Get-Help` showing only syntax. This is the accepted trade-off described above. Do not spend time on cosmetic reordering; ship a separate standard help block or `about_*.txt` if inline help matters.
+
+### Do not convert metadata keywords to plain text to fix Get-Help
+Rewriting `.TITLE`, `.TAGS`, `.PLATFORM`, `.PERMISSIONS`, `.VERSION`, `.CHANGELOG`, and `.LASTUPDATE` as plain labeled lines inside `.NOTES` does make `Get-Help` return a real Synopsis, but it fails the compliance gate with seven missing-header-field FAILs. Verified with `Test-ToolCompliance.ps1`. A library audit attempted this on ten scripts and had to revert them. Gate compliance wins; use an `about_*.txt` topic for inline help instead.
+
+### Credential-shaped defaults
+Realistic-looking client IDs and secrets in module defaults are indistinguishable from real credentials once published. Use `$null`, resolve from parameters or environment variables, and fail with a clear message.
+
+### Committed private material
+`*.pfx`, `*.snk`, runtime logs, generated event JSON, and sample CSV exports with real UPNs or hostnames have all been found in public repos. Add `.gitignore` entries and use fictional sample data. Cleaning current files does not purge git history.
+
+### Filename drift
+Spaces, `(1)` suffixes, version tokens, and case-only differences (`Csv`/`CSV`, `Bitlocker`/`BitLocker`) break command lines and case-sensitive clones. Use Verb-Noun names, keep versions in headers and badges, and do case-only renames in two steps.
+
+### Same name in two repos
+Thirty-one script names appeared in multiple public repos with different implementations. Before adding a script, search sibling repos. Extend the canonical tool or ship a clearly named wrapper instead of a divergent twin.
+
+### Vendored download dumps
+Double-nested `*-main/*-main` folders, compiled EXEs, and stale self-copies make maintenance impossible and can carry personal data. Link upstream with a pinned version and SHA-256 instead of committing the dump.
 

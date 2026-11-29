@@ -164,15 +164,17 @@ See [`docs/SKILLS.md`](docs/SKILLS.md) for the full skills catalog and [`docs/ST
 | `tailored-resume-generator` | Generate resumes tailored to a job description. |
 | `business-english-it-pro` | Business/IT English curriculum factory v3.3 (folder `Business-English-IT-Pro-Skill`). |
 
-### Writing (1)
+### Writing (2)
 | Skill | Description |
 |-------|-------------|
 | `mo-humanizer` | Rewrite AI-sounding prose without changing meaning (AI tells, filler, inflated claims; Arabic, English, mixed technical). |
+| `arabic-content-creator` | Arabic/English content strategy and copywriting for Saudi and Middle East technology markets (folder `content-creator-skill`). |
 
-### Platform (1)
+### Platform (2)
 | Skill | Description |
 |-------|-------------|
-| `powershell-enterprise-admin` | PowerShell tooling, WPF GUIs, Intune remediation, Graph/Entra automation. |
+| `powershell-enterprise-admin` | PowerShell tooling, WPF GUIs, Intune remediation and Win32 app detection, Graph/Entra automation. |
+| `github-repo-manager` | Clean, document, standardize, publish, rename, delete, and audit GitHub repositories. |
 
 ## 🤖 Agents
 
@@ -207,7 +209,7 @@ Details in [`docs/COMMANDS.md`](docs/COMMANDS.md).
 | `bulma` | Bulma CSS conventions (template-agnostic). |
 | `clean-code` | Language-agnostic clean-code baseline applied to every edit. |
 
-`opencode.jsonc` loads them with `"instructions": ["~/.config/opencode/rules/*.md"]`. Details in [`docs/RULES.md`](docs/RULES.md).
+`opencode.jsonc` loads them with `"instructions": ["~/.config/opencode/rules/*.md"]`. Details in [`docs/RULES.md`](docs/RULES.md). It is an example project config: `install.ps1` / `install.sh` do not copy it. Copy it into a project root manually if you want its `default_agent` and MCP settings.
 
 ## 🔌 Plugin
 

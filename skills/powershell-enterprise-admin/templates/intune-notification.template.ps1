@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     Notification - [What It Monitors]
 
@@ -40,7 +40,7 @@
     [DeviceManagementManagedDevices.Read.All],Mail.Send
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
     1.0.0

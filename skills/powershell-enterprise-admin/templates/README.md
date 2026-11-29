@@ -1,14 +1,14 @@
 # Template Library
 
 Copy-paste-ready scaffolds for every artifact this skill produces. **Never start a
-deliverable from an empty file** — copy the matching template, rename, fill the
+deliverable from an empty file**: copy the matching template, rename, fill the
 `[Placeholders]`, and keep every structural block intact.
 
 ## The TEMPLATE LOCK rule
 
 1. **Copy first.** Pick the template from the map below before writing any code.
 2. **Keep the skeleton.** Header order, logging block, exit paths, guard patterns,
-   and lifecycle blocks are load-bearing — extend them, never delete or rewrite them.
+   and lifecycle blocks are load-bearing; extend them, never delete or rewrite them.
 3. **Fill only the marked regions.** `TODO:` comments and `[Bracketed]` placeholders
    are the customization surface.
 4. **Prove adherence.** Every generated `.ps1` must pass
@@ -45,7 +45,7 @@ Copy-Item templates\intune-remediate.template.ps1 MySolution\remediate-bitlocker
 
 ## Section rules per type
 
-Sections are conditional — see the Smart Sectioning matrix in SKILL.md /
+Sections are conditional; see the Smart Sectioning matrix in SKILL.md /
 references/readme-template.md. Summary: Intune Deployment + Typical Workflow exist
 ONLY in `readme-intune-pair`; Usage/Screenshots ONLY in `readme-gui`; the ⚠
 Disclaimer text is verbatim-canonical in ALL variants.

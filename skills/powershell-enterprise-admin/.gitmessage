@@ -1,10 +1,10 @@
-# Conventional Commits — استخدم هذا القالب لكل commit
-# النوع: feat | fix | chore | docs | style | refactor | test
-# مثال: feat(reporting): add Hotpatch readiness 37 tools sync
-# مثال: fix(remediation): replace empty catch with typed handler
-# مثال: chore(license): unify author to Mohammad Abdelkader Omar
+# Conventional Commits - simple rules for writing a good commit message
+# Types: feat | fix | chore | docs | style | refactor | test
+# Example: feat(reporting): add Hotpatch readiness 37 tools sync
+# Example: fix(remediation): replace empty catch with typed handler
+# Example: chore(license): unify author to Mohammad Abdelkader Omar
 #
-# القواعد:
-# - سطر أول ≤ 72 حرف، بصيغة: type(scope): description
-# - اترك سطر فارغ ثم التفاصيل إن لزم
-# - لا تستخدم "Updates" أو "Add files via upload"
+# Rules:
+# - Keep the subject under 72 characters: type(scope): description
+# - Explain the "why" in the body when the change is not obvious
+# - Avoid vague subjects like "Updates" or "Add files via upload"

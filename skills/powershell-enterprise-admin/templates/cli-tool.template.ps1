@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     [ToolName] - [Brief Purpose]
 
@@ -29,7 +29,7 @@
     [system-level targets].
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
     1.0.0

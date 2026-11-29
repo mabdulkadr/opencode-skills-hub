@@ -84,12 +84,14 @@ Each row lists the skill's `name` (what you use to invoke it) and the folder it 
 | Skill | Folder | Description | Extras |
 |-------|--------|-------------|--------|
 | `mo-humanizer` | `mo-humanizer` | Rewrite AI-sounding prose without changing meaning: not-X-but-Y contrasts, staged openers, forced triads, inflated claims, stock AI words, filler. Works on Arabic, English, and mixed technical writing. | `LICENSE`, `README.md`, `AGENTS.md`, `CHANGELOG.md`, `agents/`, `references/`, `scripts/`, `.claude-plugin`, `.cursor-plugin`, `.github` |
+| `arabic-content-creator` | `content-creator-skill` | Expert Arabic content strategist and copywriter for Saudi Arabian and Middle Eastern technology markets; bilingual Arabic-English business content, marketing copy, SEO pages. Trigger `/arabic`. | — |
 
 ## Platform
 
 | Skill | Folder | Description | Extras |
 |-------|--------|-------------|--------|
-| `powershell-enterprise-admin` | `powershell-enterprise-admin` | Production-grade PowerShell tools: Tailwind Slate WPF GUIs, Intune Proactive Remediation pairs, Graph/Entra ID automation, AD bulk ops, WinRM, CIM inventory, event logs, printer management, macOS bash. | `LICENSE`, `README.md`, `CHANGELOG.md`, `references/`, `scripts/`, `templates/`, `snippets/`, `evals/` |
+| `powershell-enterprise-admin` | `powershell-enterprise-admin` | Production-grade PowerShell tools: Tailwind Slate WPF GUIs, Intune Proactive Remediation pairs and Win32 app custom detection, Graph/Entra ID automation, AD bulk ops, WinRM, CIM inventory, event logs, printer management, macOS bash. | `LICENSE`, `README.md`, `CHANGELOG.md`, `references/`, `scripts/`, `templates/`, `evals/` |
+| `github-repo-manager` | `github-repo-manager` | Clean, document, standardize, publish, rename, delete, and audit GitHub repositories; parser-only CI, guarded destructive actions, GitHub REST recipes. | `README.md`, `CHANGELOG.md`, `references/`, `templates/`, `scripts/`, `evals/` |
 
 ---
 
@@ -100,6 +102,7 @@ OpenCode keys skills off the `name` in `SKILL.md` frontmatter, not the folder na
 | Folder | `name` |
 |--------|--------|
 | `Business-English-IT-Pro-Skill` | `business-english-it-pro` |
+| `content-creator-skill` | `arabic-content-creator` |
 
 Use the frontmatter name when invoking the skill or when writing `permissions` entries.
 

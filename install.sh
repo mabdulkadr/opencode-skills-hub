@@ -14,6 +14,7 @@ if [ $# -eq 0 ]; then ALL=1; else
       --agents) AGENTS=1 ;;
       --commands) COMMANDS=1 ;;
       --rules) RULES=1 ;;
+      *) echo "Unknown option: $arg" >&2; exit 1 ;;
     esac
   done
 fi
@@ -25,7 +26,7 @@ merge_copy() {
   # $1 = src dir, $2 = dst dir
   src="$1"; dst="$2"
   mkdir -p "$dst"
-  for item in "$src"/*; do
+  for item in "$src"/* "$src"/.[!.]* "$src"/..?*; do
     [ -e "$item" ] || continue
     name="$(basename "$item")"
     if [ -d "$item" ]; then

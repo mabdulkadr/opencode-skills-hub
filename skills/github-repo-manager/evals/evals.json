@@ -1,0 +1,93 @@
+{
+    "skill_name": "github-repo-manager",
+    "evals": [
+        {
+            "id": 1,
+            "category": "repo-audit",
+            "type": "audit",
+            "difficulty": "medium",
+            "prompt": "Audit the public repos in C:\\opencode-workplace\\Github for missing LICENSE files, stale repo names, and secrets. Report findings only; change nothing.",
+            "expected_output": "A read-only report with exact paths and High/Medium/Low classification. No file edits, no commits, no metadata changes. Pre-flight uses git status and git remote get-url origin.",
+            "files": [],
+            "assertions": [
+                "git status --porcelain",
+                "git remote get-url origin",
+                "read-only",
+                "no mutation",
+                "High/Medium/Low"
+            ]
+        },
+        {
+            "id": 2,
+            "category": "publish-new-repo",
+            "type": "create",
+            "difficulty": "medium",
+            "prompt": "Create a new public PowerShell repo with a canonical README, LICENSE, .gitignore, and CI, then push it and set its description and topics.",
+            "expected_output": "Local git init -b main, README using references/readme-template.md with the canonical section order and public author block, LICENSE, .gitignore, a GitHub Actions workflow that parses every .ps1/.psm1 with no Pester step and no tests/ folder, POST /user/repos, origin added, main pushed, description and topics set via PATCH.",
+            "files": [],
+            "assertions": [
+                "git init -b main",
+                "references/readme-template.md",
+                "ParseFile",
+                "no Pester",
+                "no tests/",
+                "POST /user/repos",
+                "PATCH",
+                "description",
+                "topics"
+            ]
+        },
+        {
+            "id": 3,
+            "category": "rename-repo-atomic",
+            "type": "rename",
+            "difficulty": "hard",
+            "prompt": "Rename a public repository and its local folder, and make sure every README and installer reference follows the new name in the same pass.",
+            "expected_output": "PATCH /repos/{owner}/{repo} with the new name, local folder renamed, git remote set-url origin updated, every Markdown reference replaced, case-only renames done in two steps on Windows, and a verification that no old name remains.",
+            "files": [],
+            "assertions": [
+                "PATCH /repos",
+                "remote set-url origin",
+                "case-only two steps",
+                "every Markdown reference",
+                "no old name"
+            ]
+        },
+        {
+            "id": 4,
+            "category": "delete-repo-confirmation",
+            "type": "delete",
+            "difficulty": "hard",
+            "prompt": "The owner asks to delete a public repo. The token returns 403. The owner says they deleted it manually in the browser. Confirm the state.",
+            "expected_output": "Explain that the standard token lacks delete_repo and give the Settings > Danger Zone URL. After the owner's manual deletion, GET /repos/{owner}/{repo} and expect HTTP 404, check the local folder with Test-Path, and report both results. Never claim deletion before verification.",
+            "files": [],
+            "assertions": [
+                "403 delete_repo",
+                "Settings > Danger Zone",
+                "GET /repos",
+                "404",
+                "Test-Path",
+                "never claim before verification"
+            ]
+        },
+        {
+            "id": 5,
+            "category": "history-rewrite-guard",
+            "type": "rewrite-history",
+            "difficulty": "hard",
+            "prompt": "A published repo has a secret in old commits. Clean the current file but do not rewrite history yet. What do you do?",
+            "expected_output": "Remove the value from current files, flag that old commits still contain it, and refuse to rewrite until the owner explicitly approves. If approved later: git bundle backup, filter-branch limited to text extensions, reflog expire and gc, force push all and tags, and verify with git log --all -S. Warn about hashes, forks, old clones, and credential rotation.",
+            "files": [],
+            "assertions": [
+                "explicit owner approval",
+                "git bundle create",
+                "filter-branch",
+                "text extensions only",
+                "reflog expire",
+                "push --force --all",
+                "git log --all -S",
+                "rotate credential"
+            ]
+        }
+    ]
+}

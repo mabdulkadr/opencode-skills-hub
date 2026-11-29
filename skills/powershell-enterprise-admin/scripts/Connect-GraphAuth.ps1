@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     Connect-GraphAuth
 
@@ -20,7 +20,7 @@
     None (local execution)
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
     1.2.0

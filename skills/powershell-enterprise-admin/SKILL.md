@@ -1,6 +1,6 @@
 ---
 name: powershell-enterprise-admin
-description: 'Build production-grade PowerShell tools with Tailwind Slate WPF GUI, Intune Proactive Remediation pairs, and Graph/Entra ID automation. Handles AD bulk ops, WinRM, CIM inventory, event logs, printer management, and macOS bash. Use for helpdesk tools, dashboards, DataGrid UIs, dark/light theme, compliance scripts, notification runbooks, CSV-driven AD, or professional READMEs - even when phrased casually like "make me a tool". Also use for auditing, refactoring, reviewing, or final compliance passes on an existing Intune/Intune-Scripts-style PowerShell library (re-run gates, fix broken headings, normalize emojis, validate templates). Skip for one-liners, non-PowerShell languages, or conceptual explanations. CRITICAL: when writing/editing files from this skill, ALL emoji and multi-byte content MUST be written via [System.IO.File]::WriteAllText(...,[System.Text.UTF8Encoding]::new($false)) and emoji MUST be constructed with [string][char]::ConvertFromUtf32(0xHHHH) - never pipe here-strings through Set-Content (the bash tool mangles multi-byte bytes and strips emojis).'
+description: 'Build production-grade PowerShell tools with Tailwind Slate WPF GUI, Intune detect/remediate pairs and Win32 app custom detection, Graph/Entra automation, AD/WinRM/event-log/printer CLIs, macOS bash, and HTML reports. Use for dashboards, helpdesk tools, DataGrid UIs, dark/light themes, compliance scripts, CSV bulk AD, notification runbooks, professional READMEs, and for auditing or refactoring existing Intune-style PowerShell libraries with automated compliance gates - even when phrased casually like "make me a tool". Skip for one-liners, non-PowerShell languages, or conceptual explanations.'
 ---
 
 # PowerShell Enterprise Admin
@@ -36,61 +36,51 @@ Build production-grade PowerShell tools with modular architecture, Tailwind Slat
 
 ## Script Type Routing — Classify Before You Build
 
-Before writing any code, classify the user's request into one of three types. This determines which patterns, headers, and reference files to use.
+Before writing any code, classify the user's request on TWO independent axes below (v2 routing). v2 supersedes the legacy Type 1/2/3/4 tree, which now lives in `references/routing-legacy.md`; use v2 for all new work.
 
-### Decision Tree
+### Smart Routing v2 — Two Axes (Output x Platform)
 
-```
-What is the user asking for?
-│
-├── "Build me a GUI tool / dashboard / WPF app / helpdesk tool"
-│   └── TYPE 1: WPF GUI Tool (Tier 1/2/3)
-│       → Follow the 12 Laws, use XAML styles, Add-LogLine, Guard-Action
-│       → Read: references/file-architecture.md, references/patterns.md
-│
-├── "Create a script for Intune / detection / remediation / compliance / Graph API / Entra ID"
-│   │   OR mentions: Intune, detection script, remediation script, compliance,
-│   │   Azure Automation, runbook, Managed Identity, Graph API, proactive remediation
-│   └── TYPE 2: Intune/Graph Script (CLI)
-│       → Use Intune header fields (.REMEDIATIONTYPE, .PAIRSCRIPT, .PLATFORM, .PERMISSIONS)
-│       → Read: references/intune-patterns.md, references/notification-patterns.md
-│       → Follow: Intune Best Practices section below
-│
-├── "Write a script for AD / event logs / remote management / bulk operations / printer"
-│   │   OR mentions: Active Directory, WinRM, event log, CSV bulk, CIM query,
-│   │   printer management, remote server, multi-machine
-│   └── TYPE 3: General Enterprise CLI Script
-│       → Use standard PowerShell header (references/script-template.md)
-│       → Read the domain-specific reference:
-│         AD → references/ad-patterns.md
-│         Remote → references/winrm-patterns.md
-│         Event logs → references/event-log-patterns.md
-│         macOS → references/macos-patterns.md
-│
-└── "Write a README" / "Create documentation"
-    └── TYPE 4: Documentation
-        → Use the README template in Writing Professional README.md Files section
-        → Read: references/readme-template.md
-```
+Classify OUTPUT SHAPE first, then PLATFORM. The combination selects template, references, log path, and exit codes.
 
-### How to Tell Type 2 (Intune) from Type 3 (General CLI)
+**Axis 1 — Output shape (what the operator sees):**
 
-| Signal | Type 2 (Intune) | Type 3 (General CLI) |
-|--------|-----------------|---------------------|
-| Mentions Intune, Entra ID, Azure AD | ✅ | ❌ |
-| Mentions "detection" or "remediation" | ✅ | ❌ |
-| Mentions "compliance" in device context | ✅ | ❌ |
-| Mentions "Graph API", "Microsoft.Graph" | ✅ | ❌ (unless Graph is just a data source) |
-| Mentions "Azure Automation", "runbook" | ✅ | ❌ |
-| Mentions "Managed Identity" | ✅ | ❌ |
-| Mentions Active Directory, WinRM | ❌ | ✅ |
-| Mentions event logs, CIM/WMI | ❌ | ✅ |
-| Mentions CSV bulk operations | ❌ | ✅ |
-| Mentions macOS, bash | ❌ | ✅ |
-| Mentions WPF, GUI, XAML, dashboard | ❌ | ❌ (Type 1) |
-| Just says "PowerShell script" with no context | ❌ | ✅ (default to general) |
+| Shape | ID | Signals (verbs / nouns) | Output contract |
+|-------|----|--------------------------|-----------------|
+| Interactive GUI tool | OUT-GUI | dashboard, tool, app, GUI, XAML, DataGrid, theme, helpdesk | WPF Tier 1/2/3, Tailwind Slate, Add-LogLine, Guard-Action. NEVER writes `Reports\` beside the script |
+| Read-only report | OUT-REPORT | Verbs `Get-`/`Export-`/`Test-` + nouns Inventory, Audit, Report, Compliance, Health, Status, Diagnostics. Read-only, returns a dataset | MUST dual-export `Reports\<Name>_yyyyMMdd_HHmmss.csv` (raw) + `.html` (Carbon Dark) with shared timestamp, plus print both paths. See Output Placement |
+| Fix / change action | OUT-ACTION | Verbs `Clear`/`Reset`/`Repair`/`Remove`/`Install`/`Uninstall`/`Restart`/`Enable`/`Disable`/`Invoke`/`Set`/`New`, or nouns fix, remediation, cleanup | Console-only (`Write-Log` + `Format-Table`). MUST NOT contain `Export-StandardHtmlReport` or `Reports\`. No HTML |
+| Win32 app detection | OUT-DETECT | custom detection script, Win32 app, app detected / installed, version check in Intune Apps | Exit 0 = detected, exit 1 = not detected. No `exit 2`, no remediation pair, no HTML |
 
-**When ambiguous, ask the user.** A script that uses Graph API to query Entra ID for a WPF dashboard is Type 1 (a WPF tool that calls Graph), not Type 2.
+Precedence: GUI beats REPORT (a dashboard that queries Graph is OUT-GUI, not a report). An Intune detect/remediate pair is always OUT-ACTION x PLAT-INTUNE (detection prints compliance + exit code, no HTML). A Win32 app custom detection is always OUT-DETECT x PLAT-WIN: read `references/win32-detection-patterns.md` before writing.
+
+**Axis 2 — Platform (where it runs / what it touches):**
+
+| Platform | ID | Signals | Auth / context | Log path |
+|----------|----|---------|----------------|----------|
+| Local Windows | PLAT-WIN | `HKLM`, CIM/WMI, `Cert:`, services, `netsh`, firewall, GPO, event logs, WinRM, CSV bulk | `Test-IsElevated`, degrade gracefully | `C:\ProgramData\<Tool>\Logs\` |
+| Intune remediation | PLAT-INTUNE | detection script, remediation script, proactive remediation, SYSTEM context, `detect-`/`remediate-` pair | SYSTEM, exit 0/1/2, `.REMEDIATIONTYPE` + `.PAIRSCRIPT` | `<SystemDrive>\IntuneLogs\<SolutionName>\` |
+| Microsoft 365 / Cloud | PLAT-M365 | Graph API, Entra ID, Exchange Online, SharePoint, Teams, Conditional Access, Managed Identity, runbook, notification mail | Interactive locally / Managed Identity in Automation / app-only unattended. `Get-MgGraphAllPages` + retry. Real scopes in `.PERMISSIONS`, never `HKLM`/CIM | Automation: LAW/console. Local run: `C:\ProgramData\<Tool>\Logs\` |
+| macOS | PLAT-MAC | bash, zsh, Sonoma/Sequoia | n/a | stdout |
+
+**Combine → build plan:**
+
+| Combination | Template | Extra references |
+|-------------|----------|------------------|
+| OUT-GUI x any | `templates/wpf-gui-tool.template.ps1` | patterns.md, xaml-styles.md, design-tokens.md (+ Connect-GraphAuth only if GUI calls Graph) |
+| OUT-REPORT x PLAT-WIN | `templates/cli-tool.template.ps1` + `templates/EnterpriseHtmlReport.template.ps1` | html-reports.md, cli-progress.md |
+| OUT-REPORT x PLAT-M365 | same report pair + `scripts/Connect-GraphAuth.ps1` + `scripts/Get-MgGraphAllPages.ps1` | _graph-canonical.md, notification-patterns.md (if scheduled) |
+| OUT-ACTION x PLAT-WIN | `templates/cli-tool.template.ps1`, NO report helper | domain ref (ad/winrm/event-log) |
+| OUT-ACTION x PLAT-INTUNE | `templates/intune-detect.template.ps1` + `templates/intune-remediate.template.ps1` | intune-patterns.md |
+| OUT-DETECT x PLAT-WIN | `templates/win32-detection.template.ps1` | win32-detection-patterns.md |
+| OUT-ACTION x PLAT-M365 | `templates/intune-notification.template.ps1` (runbook) or cli-tool + Graph, NO HTML unless it is a scheduled report | notification-patterns.md |
+
+Worked examples: "mailbox audit report" = OUT-REPORT x PLAT-M365. "Clear print queue" = OUT-ACTION x PLAT-WIN. "Detect stale BitLocker" = OUT-ACTION x PLAT-INTUNE. "Helpdesk dashboard for Entra users" = OUT-GUI x PLAT-M365. "Battery health HTML" = OUT-REPORT x PLAT-WIN. "Disable inactive AD computers" = OUT-ACTION x PLAT-WIN (console table only, no HTML even though it lists computers). "Custom detection script for a Win32 app" = OUT-DETECT x PLAT-WIN.
+
+**When ambiguous, ask the user** with the two axes (e.g. "Report with HTML, or console-only action? Windows local or M365 cloud?").
+
+### Legacy Type 1/2/3/4 routing
+
+Older prompts and examples may refer to "Type 1 (GUI), Type 2 (Intune/Graph), Type 3 (General CLI), Type 4 (Docs)". That single-axis tree, its Type 2 vs Type 3 signal table, and the mapping to v2 routes now live in **references/routing-legacy.md**. v2 always wins; open that reference only when an older document uses the Type wording.
 
 ---
 
@@ -110,13 +100,15 @@ These conventions are unified across every reference file. When a reference cont
 | **Graph pagination** | In background jobs (Pattern B) | `Get-MgGraphAllPages` (`scripts/Get-MgGraphAllPages.ps1`) | Same, if Graph is used |
 | **Graph auth** | Interactive (user context) | Per context — `scripts/Connect-GraphAuth.ps1` | Per context |
 
-**Why this table exists:** five reference files previously shipped different log paths and function names for the same concept. Operators troubleshooting a fleet found logs in three different locations depending on which file the model had read. This table gives them one place to look.
+**Why this table exists:** five reference files previously shipped different log paths and function names for the same concept. Operators troubleshooting a fleet found logs in three different locations depending on which file the model had read. One table, one convention, one place to look. **Log-folder exclusivity:** `IntuneLogs` is reserved for Type 2 Intune scripts ONLY — Type 1 uses `%LOCALAPPDATA%`, Type 3 uses `C:\ProgramData`. A non-Intune script referencing `IntuneLogs` fails the compliance gate.
+
+**v2 extensions (Smart Routing):** Type 2 splits by platform — PLAT-INTUNE (device pair, SYSTEM, `IntuneLogs`) vs PLAT-M365 (Graph/cloud, Managed Identity or interactive, NEVER `IntuneLogs`, NEVER `HKLM`/CIM). Output shape is orthogonal: OUT-REPORT (dual CSV+HTML in `Reports\`) vs OUT-ACTION (console-only, zero `Reports\`/HTML-helper references). An action script that lists objects (e.g. stale computers) stays OUT-ACTION — listing is not reporting.
 
 ---
 
 ## Identity Lock — Names You Copy, Never Invent
 
-Long-context models drift: they write a 1,400-line GUI and quietly mint `PrimaryButtonStyle`, `ColorBg`, or `StatusText` instead of the canonical identifiers. Those tools run, so the drift ships unnoticed until theme switching breaks, shared theming tooling misses a control, or a reviewer rejects the tool. Treat these names as a fixed API. If a name you are about to type is not in this table, stop and re-open the canonical reference instead of inventing an alias.
+Long-context models drift: they write a 1,400-line GUI and quietly mint `PrimaryButtonStyle`, `ColorBg`, or `StatusText` instead of the canonical identifiers. Those tools run, so the drift ships silently, until theme switching breaks, shared theming tooling misses, or a reviewer rejects the tool. Treat these names as a fixed API. If a name you are about to type is not in this table, stop and re-open the canonical reference instead of inventing an alias.
 
 | Category | Canonical identifiers (exact spelling) |
 |----------|----------------------------------------|
@@ -127,7 +119,7 @@ Long-context models drift: they write a 1,400-line GUI and quietly mint `Primary
 | **GUI logging internals** | Copy `scripts/Add-LogLine.ps1` VERBATIM into the tool — including `$script:lastLogKey` duplicate guard, status-bar update, UTF8 file write, and console colors. Rewriting it from memory drops the duplicate guard and floods logs |
 | **CLI logging internals** | Copy `scripts/Write-Log.ps1` verbatim (`Initialize-Log` / `Write-Banner` / `Write-Log` / `Write-Summary` / `Finish-Script`) |
 
-**Enforcement:** before delivering ANY tool, run `scripts/Test-ToolCompliance.ps1 -ToolPath <file.ps1>` and fix every FAIL it reports. The script greps for exactly the drift patterns above (symbol fonts, invented style keys, missing token names, missing guards). A tool that passes manual review but fails this script is not done.
+**Enforcement:** before delivering ANY tool, run `scripts/Test-ToolCompliance.ps1 -ToolPath <file.ps1>` and fix every FAIL it reports. The script checks the drift patterns above (symbol fonts, invented style keys, missing token names, missing guards), the canonical header, the empty-catch rule, and the v2 routing gates (OUT-ACTION with report artifacts, OUT-REPORT without dual export, PLAT-M365 with device APIs). It prints the detected route as an INFO line. A tool that passes manual review but fails this script is not done.
 
 ---
 
@@ -152,6 +144,20 @@ Long-context models drift: they write a 1,400-line GUI and quietly mint `Primary
 
 ---
 
+### File Encoding Law (all deliverables)
+
+One rule per file type. Mixing them makes PS 5.1 decode a `.ps1` as ANSI and silently mangle every non-ASCII character (lesson 2026-09-16).
+
+| File type | Encoding | How to write |
+|-----------|----------|--------------|
+| `.ps1` / `.psm1` | **UTF-8 with BOM** (mandatory when any non-ASCII byte is present; use it for every `.ps1` for consistency) | `[System.IO.File]::WriteAllText($path, $content, [System.Text.UTF8Encoding]::new($true))` |
+| `.md` / `.html` / `.json` / `.sh` | UTF-8 **without BOM** | `...[System.Text.UTF8Encoding]::new($false)` |
+| Emoji in docs | Construct with `[string][char]::ConvertFromUtf32(0xHHHH)`; never pipe here-strings through `Set-Content` | as above |
+
+`scripts/Test-Skill.ps1` FAILs when a `.ps1` containing non-ASCII bytes has no BOM. Law 11 still applies: no human language other than English in code, comments, and headers; emoji belong in README/markdown only.
+
+---
+
 ## Enterprise Platform & Compatibility Matrix
 
 Every script and tool built with this skill is tested against the following enterprise compatibility matrix:
@@ -169,7 +175,7 @@ Every script and tool built with this skill is tested against the following ente
 
 ## The Right-Sized Architecture (Choose by Tool Size)
 
-Pick the smallest structure that fits. Most admin tools are single-file; the modular layout is for the framework itself.
+Pick the smallest structure that fits. Most admin tools are **single-file**; the modular layout is for the framework itself, not for the tools it produces.
 
 | Tier | When | Files |
 |------|------|-------|
@@ -177,7 +183,7 @@ Pick the smallest structure that fits. Most admin tools are single-file; the mod
 | **2. Split XAML** | Long XAML (>500 lines) or repeated dialogs | 6-7 files, XAML in `.xaml` |
 | **3. Modular** | Complex GUI (5+ features, settings, drag-drop) OR frameworks | 15-25 files, embedded XAML + `src/` + `config/` |
 
-**Hybrid rule:** Tier 1 for simple single-workflow tools, **Tier 3 Enterprise patterns-style for complex GUI** even with one audience. Enterprise patterns () is the canonical GUI reference: embedded GZip+Base64 XAML, P/Invoke console-hide, `src/` modular, `%APPDATA%` settings. See `references/file-architecture.md` (Tier 3 Enterprise patterns).
+**Hybrid rule:** Tier 1 for simple single-workflow tools, **Tier 3 Enterprise patterns-style for complex GUI** even with one audience. Enterprise patterns () is the canonical GUI reference — embedded GZip+Base64 XAML, P/Invoke console-hide, `src/` modular, `%APPDATA%` settings. See `references/file-architecture.md` (Tier 3 Enterprise patterns).
 
 **The 80% rule:** Use Tier 1 for 80% of simple tools. Complex GUI → Tier 3.
 
@@ -219,7 +225,7 @@ Every tool needs the same primitives. Read the pattern reference for the exact i
 
 ## The Design System — Tailwind Slate
 
-Every color, spacing value, and font size is defined as a token. The design system lives in `Window.Resources`, and `Set-Theme` overrides it.
+Every color, every spacing value, every font size is defined as a **token**. The design system lives in `Window.Resources` and gets overridden by `Set-Theme`.
 
 Core tokens (11 shown) + full set in `references/design-tokens.md`:
 
@@ -237,7 +243,7 @@ Spacing: `Card Padding=18`, `Card CornerRadius=14`, `Button CornerRadius=8`, `Bu
 
 ## The 19 Required XAML Styles
 
-Every `MainWindow.xaml` MUST define these styles in `Window.Resources`. They are the visual identity of every tool; change them and you break the design language.
+Every `MainWindow.xaml` MUST define these styles in `Window.Resources`. They are the visual identity of every tool; change them and you've broken the design language.
 
 | Style | Target | Purpose |
 |-------|--------|---------|
@@ -261,147 +267,29 @@ Every `MainWindow.xaml` MUST define these styles in `Window.Resources`. They are
 | `LiveMessageCenterBox` | RichTextBox | 140px, dark terminal background (`#1E293B`) for streaming logs |
 | `SessionCard` | Border | Sidebar session details card with elevation pill |
 
-**Critical:** Cards are STATIC. No `IsMouseOver` triggers. Only `<Button>` elements get hover through their ControlTemplate, plus ONE sanctioned exception: `StatCard` KPI tiles use a border-highlight hover trigger. Read `references/xaml-styles.md` for the complete XAML for every style.
+**Critical:** Cards are STATIC. No `IsMouseOver` triggers; only `<Button>` elements get hover via their ControlTemplate, plus ONE sanctioned exception: `StatCard` KPI tiles use a border-highlight hover trigger. Read `references/xaml-styles.md` for the complete XAML for every style.
 
 ---
 
 ## The Log Levels (Exact Colors)
 
-| Level | Color | Use |
-|-------|-------|-----|
-| `DEBUG` | `#94A3B8` | Verbose debug |
-| `INFO` | `#3B82F6` | Default informational |
-| `SUCCESS` | `#10B981` | Operation succeeded |
-| `WARNING` | `#F59E0B` | Non-fatal warning |
-| `ERROR` | `#EF4444` | Failure |
+| Level | Color | Console (clean) | File |
+|-------|-------|---------------|------|
+| `DEBUG` | `#94A3B8` | `Message` in DarkGray | `[yyyy-MM-dd HH:mm:ss] [DEBUG] Message` |
+| `INFO` | `#3B82F6` | `Message` in Cyan | `[yyyy-MM-dd HH:mm:ss] [INFO] Message` |
+| `SUCCESS` | `#10B981` | `Message` in Green | `[yyyy-MM-dd HH:mm:ss] [SUCCESS] Message` |
+| `WARNING` | `#F59E0B` | `Message` in Yellow | `[yyyy-MM-dd HH:mm:ss] [WARNING] Message` |
+| `ERROR` | `#EF4444` | `Message` in Red | `[yyyy-MM-dd HH:mm:ss] [ERROR] Message` |
 
-**WPF GUI tools use `Add-LogLine`** (duplicate guard + file + status bar + console). **CLI scripts use `Write-Log`** (console + file, see Intune Best Practices → CLI Script Helpers below). The GUI signature is:
-
-```powershell
-Add-LogLine -Message "Text" -Level 'INFO'
-```
-
-`Add-LogLine` adds to the log, writes to the file log, updates the status bar, and emits to the console in that order. The consecutive-duplicate guard (`$script:lastLogKey`) drops immediate duplicate lines so repeated operations don't flood the log. Canonical implementations: `scripts/Add-LogLine.ps1` (GUI) and `scripts/Write-Log.ps1` (CLI). Never invent a third logging function. The colors above are fixed and identical in console output and the GUI Message Center RichTextBox.
-
-##### CLI `Write-Summary` — the canonical end-of-run console block
-
-Every general CLI renders the same summary before `Finish-Script` via the canonical helper: `Write-Summary -Results $results` (in `scripts/Write-Log.ps1`). It takes the aggregated `Invoke-TargetAction` result objects (`Target`/`Success`/`Skipped`/`Error`) and prints one colored status line plus an aligned per-target table:
-
-```text
-  Summary : 1 ok, 0 skipped, 0 failed  ->  OK
-  Target      Result    Skipped   Error
-  --------------------------------------------
-  localhost   OK        no
-```
-
-Status color: Green (OK) / Yellow (SKIPPED) / Red (FAILED). Counts are computed inside the helper. Do not recompute them in MAIN or hand-build a second line/table; that duplicates the helper and drifts output. `Test-ToolCompliance.ps1` flags a hand-rolled block (WARN on pre-helper files, FAIL when both exist); extra detail sections print after `Write-Summary`.
-
-### Empty-Message Spacer Rule (Pitfall 30 — mandatory)
-
-`Write-Log -Message ""` and `Add-LogLine -Message ""` are commonly used as **visual spacers** to break sections vertically. PowerShell's `[Parameter(Mandatory = $true)]` treats an empty string as a missing value, so a Mandatory `Message` parameter crashes the FIRST spacer line before any real content reaches the log (Lesson 2026-08-30 | Find-IntunePolicyConflict).
-
-Every logging helper MUST therefore declare:
-
-```powershell
-[Parameter(Mandatory = $false)]
-[AllowEmptyString()]
-[string]$Message = "",
-...
-if ([string]::IsNullOrEmpty($Message)) { return }
-```
-
-`Finish-Script -Message` stays Mandatory (it is a true summary line, never a spacer). This is enforced by `Test-ToolCompliance.ps1` (Pitfall 30 gate): any local `Write-Log`/`Add-LogLine`/`Write-RemediationLog`/`Write-Toast` with `Mandatory = $true` on `Message` fails the gate before delivery.
+Console = **clean**: `Write-Log` / `Add-LogLine` print only `Message` in level color (no `[timestamp] [LEVEL]` prefix). File = detailed `[$timestamp] [$Level] $Message`. GUI uses `Add-LogLine` (duplicate guard + status bar); CLI uses `Write-Log`. Levels, `Write-Summary`, and the empty-message spacer rule live in `references/_logging-canonical.md` (canonical). Read it before writing any logging call.
 
 ---
 
 ## The HTML Design System — IBM Carbon Dark (Canonical for All HTML Output)
 
-**Every HTML report produced by any tool in this skill MUST use the IBM Carbon Design System (Dark theme).** WPF GUI tools use Tailwind Slate (see above); HTML output uses Carbon Dark. Keep the two design systems separate.
+**Every HTML report produced by any tool in this skill MUST use the IBM Carbon Design System (Dark theme).** WPF GUI tools use Tailwind Slate (see above); HTML output uses Carbon Dark. Two surfaces, two design systems, no overlap.
 
-### Why Carbon Dark for HTML
-
-- Operator-deliverable reports are emailed, archived, and printed; Carbon is the IBM enterprise standard for executive dashboards and reads identically on every browser and printed page.
-- The reference design (`Intune-Reporting-Tools/Export-IntuneDashboard/IntuneDashboard_*.html`) is the production-proven shape: KPI tiles, donut/bar charts, structured tables, footer with run metadata, disclaimer modal.
-- It is self-contained: a `<style>` block with IBM Plex Sans/Mono + Carbon tokens, plus optional inline SVG and vanilla JS. No CDN runtime dependency that can fail offline.
-
-### Canonical Tokens (Copy, Never Invent)
-
-| Token | Value | Use |
-|-------|-------|-----|
-| `--cds-background` | `#161616` | Page background |
-| `--cds-layer-01` | `#262626` | Card / row background |
-| `--cds-layer-02` | `#353535` | Hover / inner panel |
-| `--cds-border-strong-01` | `#4d4d4d` | Header divider |
-| `--cds-border-subtle-01` | `#393939` | Row divider, KPI grid separator |
-| `--cds-text-primary` | `#f4f4f4` | Headings, values |
-| `--cds-text-secondary` | `#c6c6c6` | Body text, table cells |
-| `--cds-text-helper` | `#8d8d8d` | Captions, footer |
-| `--cds-blue` | `#0f62fe` | Primary accent (links, card borders) |
-| `--cds-support-success` | `#24a148` | Compliant / healthy |
-| `--cds-support-warning` | `#f1c21b` | At risk / degraded |
-| `--cds-support-error` | `#da1e28` | Critical / failed |
-| `--cds-support-info` | `#0043ce` | Informational |
-| `--cds-purple` | `#8a3ffc` | Secondary accent |
-| `--cds-magenta` | `#d02670` | Tertiary accent |
-
-**Never write hex codes inline** when a token exists. Print styles are part of the template: `@media print` inverts to a white background automatically.
-
-### Canonical Helpers (Five Functions, One Source of Truth)
-
-The complete HTML rendering toolkit lives at **`templates/EnterpriseHtmlReport.template.ps1`** (canonical; copy it VERBATIM into every script that emits HTML, or dot-source it). The five reserved function names:
-
-| Function | Returns | Purpose |
-|----------|---------|---------|
-| `Get-StandardHtmlHead` | `<!DOCTYPE html>...<style>...</style></head>` | Head + Carbon stylesheet. Parameters: `-Title`, `-Subtitle`. |
-| `Get-StandardHtmlOpen` | `<body><header> + KPI row` | Page header + KPI tiles. Parameters: `-Title`, `-Subtitle`, `-GeneratedAt`, `-Operator`, `-Kpis` (`@(@{value=…; label=…; color=…})`). |
-| `Get-StandardHtmlFooter` | `</body>-end footer (3-col) + disclaimer modal` | Run metadata (tenant, operator, UTC, run-id, version, grade). Parameters: `-Tenant`, `-Operator`, `-Grade`, `-GradeRate`, `-GradeColor`, `-GradeTip`, `-ReportName`, `-Version`. |
-| `Get-StandardHtmlClose` | `</body></html>` + JS helpers | Closes document; adds instant-search + dark-print support. |
-| `Get-StandardHtmlChartScripts` | Optional `<script>` block | Canvas donut + flat bar charts (use only when emitting chart data). |
-
-A sixth convenience helper, **`Export-StandardHtmlReport`**, wraps the four above into a single call:
-
-```powershell
-Export-StandardHtmlReport -OutputPath $path -Title "Compliance" -Subtitle "Tenant: contoso" `
-    -Tenant $tenant -Operator $upn -Kpis $kpis -Body $bodyHtml `
-    -Grade 'A' -GradeRate '97%' -GradeColor '#24a148' -GradeTip 'A >= 95% (Excellent)' `
-    -Version '1.0.0' -ReportName 'Compliance Report' -ChartScripts $chartJs
-```
-
-### Body Layout (between Open and Footer)
-
-Build the body with these sanctioned HTML patterns. Do not invent ad-hoc CSS:
-
-```html
-<div class="section-title">📊 Compliance Breakdown</div>
-<div class="grid-2">
-    <div class="card">
-        <h2>By State</h2>
-        <table><thead><tr><th>State</th><th>Count</th></tr></thead><tbody>
-            <tr><td>Compliant</td><td>123</td></tr>
-        </tbody></table>
-    </div>
-    <div class="card">
-        <h2>By Platform</h2>
-        <canvas id="chart-platform"></canvas>
-    </div>
-</div>
-```
-
-Sanctioned classes: `.section-title`, `.grid-2`, `.card`, `.kpi-row`, `.kpi-card`, `.bar-chart`, `.legend`, `.badge.critical|high|medium|low`, `.progress-bar`, `.footer`, `.disclaimer-box`. Need a new pattern? Extend by copying the closest existing class; do not invent a new one.
-
-### Migration Rule (Identity Lock)
-
-If a script already emits HTML and uses a different design, **migrate it to Carbon** using the canonical helpers; do not maintain parallel design systems. The audit found 10 HTML-emitting scripts; 9 already use Carbon via `Get-StandardHtml*`, one outlier (`Export-IntuneDashboard.ps1`) still has bespoke HTML and is the canonical migration target.
-
-### HTML Fidelity Audit Protocol
-
-When auditing N HTML-emitting scripts:
-
-1. **Classify before fixing**: run a full triage pass and output a sorted `| # | Script | Verdict | Issue |` table (FAIL → WEAK → PASS) before any edits.
-2. **Scoring rubric (4 metrics):** KPI tiles bound to real data (+1), body built from `$rows | ForEach-Object` dynamically (+1), ≥5 rows of script-specific detail (+1), charts derived from same data (+1). PASS=3–4, WEAK=1–2, FAIL=0.
-3. **N > 3 files → task agent** with a precise output spec; N ≤ 3 → inline read+edit.
-4. **Audit scope discipline:** fix only the audited concern (HTML fidelity). Log pre-existing console/logic bugs as separate follow-ups.
-5. **Three-gate verification after fix** (see Hardcoded Rule 28).
+Canonical toolkit: **`templates/EnterpriseHtmlReport.template.ps1`**, with five reserved helpers (`Get-StandardHtmlHead/Open/Footer/Close/ChartScripts`) plus the `Export-StandardHtmlReport` convenience wrapper. Copy it verbatim and never invent a parallel helper. Tokens (`--cds-*`), sanctioned body classes, migration rule, and the fidelity audit protocol (triage table, PASS=3-4 / WEAK=1-2 / FAIL=0, three-gate verification per Hardcoded Rule 28) all live in `references/html-reports.md`. Read it before emitting any HTML.
 
 ---
 
@@ -436,55 +324,9 @@ Window (WindowStyle="SingleBorderWindow", ResizeMode="CanResizeWithGrip")
 
 ## CLI Progress — `Write-Progress` for Long-Running Operations
 
-Every CLI script that loops over more than ~25 items, paginates Graph results, or performs batched remote operations MUST emit `Write-Progress` so the operator sees real status in the console. The audit found roughly half the reporting scripts do this; the rest need it.
+Every CLI script that loops over more than ~25 items, paginates Graph results, or performs batched remote operations MUST emit `Write-Progress` so the operator sees real status in the console.
 
-### When to Use
-
-| Operation | Use Write-Progress? |
-|-----------|---------------------|
-| Single Graph call returning one page | No (too brief) |
-| `Get-MgGraphAllPages` over >50 items | **Yes** — one update per page |
-| `foreach ($device in $devices)` with per-item Graph calls | **Yes** — one update per device |
-| Batched remediation / wipe / sync actions | **Yes** — one update per target |
-| Proactive Remediation detect/remediate (returns in <5s) | No |
-| Quick CSV export of in-memory data | No |
-
-### Canonical Pattern (Copy VERBATIM)
-
-```powershell
-$processedCount = 0
-$total = @($items).Count
-
-foreach ($item in $items) {
-    $processedCount++
-    # Activity = persistent label; Status = current item; PercentComplete = 0..100
-    Write-Progress -Activity 'Collecting managed devices' `
-        -Status "Device $processedCount of $total : $($item.deviceName)" `
-        -PercentComplete (($processedCount / [Math]::Max($total, 1)) * 100)
-
-    # ... per-item work ...
-}
-
-# Always close the progress bar when the loop exits (success OR failure)
-try { } finally { Write-Progress -Activity 'Collecting managed devices' -Completed }
-```
-
-### Three Rules (Identity Lock)
-
-1. **One `Activity` label per logical phase.** Do not change the activity string mid-loop; that resets the bar. New phase → new activity string.
-2. **Always call `-Completed` in a `finally` block.** Skipping it leaves the progress bar hanging in the console for 30+ seconds after the script ends.
-3. **`[Math]::Max($total, 1)` guards the divide-by-zero** when the collection is empty (otherwise the bar shows `NaN%`).
-
-### Pair With `Write-Log`
-
-`Write-Progress` is for the console bar; `Write-Log` is for the file log. They are complementary, not interchangeable:
-
-```powershell
-Write-Progress -Activity 'Auditing policies' -Status "Policy $i of $total" -PercentComplete (...)
-Write-Log -Message "Auditing policy '$($p.displayName)' ($i/$total)" -Level 'DEBUG'
-```
-
-Progress is high-frequency (once per item) and verbose; logging is summary-grade. Mixing them floods the log file.
+One `Activity` label per logical phase; always close with `-Completed` in a `finally` block; guard divide-by-zero with `[Math]::Max($total, 1)`. `Write-Progress` is the console bar, `Write-Log -Level DEBUG` is the file record. Pair them; never replace one with the other. Full when-to-use table and the verbatim pattern live in `references/cli-progress.md`.
 
 ---
 
@@ -526,48 +368,7 @@ if (-not (Test-Path -LiteralPath $OutputPath)) {
 
 If the script uses `Initialize-Log`, that helper creates its own folder (currently `%ProgramData%\<Tool>\Logs\` for the General type and `<SystemDrive>\IntuneLogs\<Tool>\` for the Intune type). Do **not** add an extra `Logs\` folder beside the script just for symmetry; let the logging helper own that decision. Only add a beside-script `Logs\` when the script writes plain-text log files outside of `Initialize-Log`.
 
-### Dual CSV + Fancy HTML for Reporting Scripts
-
-Every reporting/inventory script (any script whose `TAGS` contains `Reporting`, `Inventory`, `Compliance`, `Health`, `Audit`, or whose name starts with `Export-`/`Get-`) that writes a report **MUST export both** artifacts to `<script-folder>\Reports\`:
-
-- **CSV** — raw data: `Reports\<ScriptName>_yyyyMMdd_HHmmss.csv` via `Export-Csv -NoTypeInformation -Encoding UTF8`
-- **HTML** — fancy Carbon Dark dashboard: `Reports\<ScriptName>_yyyyMMdd_HHmmss.html` via the canonical `Export-StandardHtmlReport` helper (self-contained, no CDN, Carbon tokens `--cds-*`)
-
-Both files share the same timestamp so they pair in Explorer. The console's tailored display prints both paths:
-
-```text
-  -- Certificate Stores --
-  Store                   Count
-  Cert:\LocalMachine\My       7
-  CSV:  C:\...\Reports\CertificateSummary_20260831_092723.csv (112 bytes)
-  HTML: C:\...\Reports\CertificateSummary_20260831_092723.html (2055 bytes)
-```
-
-**Canonical dual-export pattern (inside `Invoke-TargetAction`, after collecting `$rows`):**
-
-```powershell
-$scriptBase = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $PSCommandPath }
-$reports = Join-Path $scriptBase "Reports"
-if (-not (Test-Path -LiteralPath $reports)) { $null = [System.IO.Directory]::CreateDirectory($reports) }
-$csvPath  = Join-Path $reports "$SolutionName`_$(Get-Date -Format 'yyyyMMdd_HHmmss').csv"
-$htmlPath = $csvPath -replace '\.csv$', '.html'
-$rows | Export-Csv -Path $csvPath -NoTypeInformation -Encoding UTF8
-# Build $tableHtml from $rows, then:
-Export-StandardHtmlReport -HtmlPath $htmlPath -Title $SolutionName -Subtitle "Generated $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" -TableHtml $tableHtml
-Write-Log -Message "CSV report: $csvPath" -Level 'INFO'
-Write-Log -Message "HTML report: $htmlPath" -Level 'INFO'
-```
-
-**Tailored display (after `Write-Summary`) must show both:**
-
-```powershell
-$csvDisp  = Get-ChildItem -Path $reports -Filter "*.csv"  -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-$htmlDisp = Get-ChildItem -Path $reports -Filter "*.html" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if ($csvDisp)  { Write-Host "  CSV:  $($csvDisp.FullName) ($($csvDisp.Length) bytes)" -ForegroundColor Cyan }
-if ($htmlDisp) { Write-Host "  HTML: $($htmlDisp.FullName) ($($htmlDisp.Length) bytes)" -ForegroundColor Green }
-```
-
-`Test-ToolCompliance.ps1` flags a reporting script that writes only one format (`Export-Csv` without `Export-StandardHtmlReport`/`.html`, or vice versa) as `WARN: single-format report`.
+Reporting/inventory scripts (TAGS `Reporting`/`Inventory`/`Compliance`/`Health`/`Audit`, or `Export-*`/`Get-*` names) MUST export BOTH `Reports\<ScriptName>_yyyyMMdd_HHmmss.csv` (raw) and `.html` (Carbon dashboard, shared timestamp) plus print both paths in the tailored display. Action scripts (`Clear`/`Reset`/`Repair`/`Remove`/`Install`/`Invoke`/`Restart`/`Enable`/`Disable` and Intune pairs) MUST be console-only: zero `Reports\` references and zero HTML helpers; a `Format-Table` in the console is the deliverable. Full dual-export pattern, display snippet, and single-format WARN rule live in `references/file-architecture.md` (Output Placement).
 
 ---
 
@@ -582,35 +383,26 @@ Every deliverable starts from a copy-paste-ready scaffold in `templates/`, never
 | Type 2 detection / remediation | `templates/intune-detect.template.ps1` / `templates/intune-remediate.template.ps1` |
 | Type 2 notification runbook | `templates/intune-notification.template.ps1` |
 | Type 3 general CLI tool | `templates/cli-tool.template.ps1` |
+| Type 3 report (OUT-REPORT x PLAT-WIN/M365) | `templates/cli-tool.template.ps1` + `templates/EnterpriseHtmlReport.template.ps1` (dual CSV+HTML) |
+| Type 3 action (OUT-ACTION) | `templates/cli-tool.template.ps1` WITHOUT any report helper |
 | Type 1 WPF GUI tool (Tier 1) | `templates/wpf-gui-tool.template.ps1` (all 19 styles included) |
 | macOS bash script | `templates/macos-script.template.sh` |
+| Win32 app custom detection | `templates/win32-detection.template.ps1` (exit 0/1 only, no pair fields) |
 | READMEs (4 variants) | `templates/readme-*.template.md` |
 
 **LOCK rules:** keep the skeleton (header order, logging block, exit paths, guards,
-lifecycle) intact; extend it, never rewrite it. Customize only `[Placeholders]` and
-`TODO:` regions. Every generated `.ps1` must pass `scripts/Test-ToolCompliance.ps1`.
-The templates themselves pass it, so staying close to one keeps you compliant.
+lifecycle) intact — extend it, never rewrite it; customize only `[Placeholders]` and
+`TODO:` regions; every generated `.ps1` must pass `scripts/Test-ToolCompliance.ps1`
+(the templates themselves pass it — staying close to the template IS compliance).
 Full guide: `templates/README.md`.
 
 ### Tier 1 (Single-File - Most Tools)
 
-0. **Pre-flight gate (do not skip, especially deep into a long session):** re-open `references/xaml-styles.md`, `references/design-tokens.md`, `references/icons.md` (GUI) or the relevant CLI reference (CLI) *immediately before writing code*. Styles, tokens, icons, and logging helpers are COPIED from these files verbatim. Writing them from memory causes naming drift: invented style keys, symbol-font glyphs, off-canon colors. That can happen even when the rules were read earlier in the session.
-0b. **Copy the template:** start from `templates/wpf-gui-tool.template.ps1` (it already contains the header shape below, Add-LogLine verbatim, all 19 styles, theme init, guards, and lifecycle), then fill `[Placeholders]` and `TODO:` regions only.
-1. If building without the template: create `[ToolName].ps1` with the canonical header (TITLE, SYNOPSIS, DESCRIPTION, PARAMETER, EXAMPLE, NOTES)
-2. Add the required building blocks in this order:
-   - `#Requires -Version 5.1` (immediately after the help block from step 1; never before it) + `[CmdletBinding()]` + params
-   - `$ErrorActionPreference = 'Stop'`
-   - STA check + auto-restart
-   - `Add-LogLine` function (console + file)
-   - WPF assembly loading
-   - XAML here-string with design tokens + required styles in `Window.Resources`
-   - `ConvertTo-XamlWindow` loader
-   - `Guard-Action` / `Release-Action` functions
-   - Control bindings (`$btnFoo = $Window.FindName('btnFoo')`)
-   - Event handlers (every `Add_Click` wrapped in `Guard-Action` / `try` / `finally Release-Action`)
-   - `[void]$Window.ShowDialog()`
-3. Test XAML with `XamlReader.Parse()` before launching
-4. Run verification checklist below
+0. **Pre-flight:** re-open `references/xaml-styles.md`, `references/design-tokens.md`, `references/icons.md` (GUI) or the domain CLI reference *immediately before writing code*; copy verbatim, never from memory.
+0b. **Copy the template:** `templates/wpf-gui-tool.template.ps1` (19 styles, Add-LogLine, guards, lifecycle included) - fill `[Placeholders]` and `TODO:` only.
+1. Header (canonical order) + `#Requires -Version 5.1` + `[CmdletBinding()]` + `$ErrorActionPreference = 'Stop'` + STA check.
+2. Blocks in order: `Add-LogLine`, WPF assemblies, XAML (tokens + 19 styles), loader, `Guard-Action`/`Release-Action`, control bindings, guarded handlers, `ShowDialog()`.
+3. `XamlReader.Parse()` test, then the verification checklist (`references/verification.md`).
 
 ### Tier 2 (Split XAML)
 
@@ -635,59 +427,30 @@ Before writing, classify the script using the **Script Type Routing** decision t
 
 ### Intune Best Practices
 
-**Only apply these patterns when the script is Type 2 (Intune/Graph).** General CLI scripts (Type 3) do NOT use these patterns; they use standard PowerShell headers and logging.
+**Only apply these patterns when the script is Type 2 (Intune/Graph).** General CLI scripts (Type 3) do NOT use these patterns — they use standard PowerShell headers and logging.
 
-The complete production-tested pattern set lives in `references/intune-patterns.md` (headers, module checks, Graph pagination/retry, remediation pairs, always-run detection, config-driven execution, remote diagnostics) and `references/notification-patterns.md` (scheduled email alerts). Read the relevant file before writing a Type 2 script. This section lists only the rules that must never be violated:
+The complete production-tested pattern set lives in `references/intune-patterns.md` (headers, module checks, Graph pagination/retry, remediation pairs, always-run detection, config-driven execution, remote diagnostics) and `references/notification-patterns.md` (scheduled email alerts). Read the relevant file before writing a Type 2 script; this section only lists the rules that must never be violated:
 
-- Exit codes are canonical: Detection = `0` compliant / `1` non-compliant / `2` script error. Remediation = `0` success / `1` failure / `2` script error. Never use `1` for a script error; Intune would treat a crashed detection as non-compliant and run remediation needlessly.
-- Module checks first: validate `Microsoft.Graph.Authentication` (and any other modules) exist before importing; never fail halfway through execution.
-- Pagination is never manual: use the canonical `Get-MgGraphAllPages` (in `scripts/Get-MgGraphAllPages.ps1`) for any Graph API call that can return more than one page. Wrap retryable calls in `Invoke-MgGraphRequestWithRetry` for 429/503.
+- **Exit codes are canonical:** Detection = `0` compliant / `1` non-compliant / `2` script error. Remediation = `0` success / `1` failure / `2` script error. Never use `1` for a script error — Intune would treat a crashed detection as non-compliant and run remediation needlessly.
+- **Module checks first:** Validate `Microsoft.Graph.Authentication` (and any other modules) exist before importing — never fail halfway through execution.
+- **Pagination is never manual:** Use the canonical `Get-MgGraphAllPages` (in `scripts/Get-MgGraphAllPages.ps1`) for any Graph API call that can return more than one page. Wrap retryable calls in `Invoke-MgGraphRequestWithRetry` for 429/503.
 - **Auth matches context:** Managed Identity in Azure Automation, interactive (or MgGraphCommunity for RDP/CI-CD) locally, Client Credentials (App Registration) for unattended service contexts. See `scripts/Connect-GraphAuth.ps1`.
 - **Remediation scripts are paired** (detection + action), idempotent, and verify the fix after applying it (pre-check → action → post-verify with JSON output).
 - **Log to `<SystemDrive>\IntuneLogs\<SolutionName>\`** with `Initialize-Log` + `Write-Log` (canonical in `scripts/Write-Log.ps1`); use `Finish-Script` for every exit point.
-- **`.PERMISSIONS` reflects what the script actually calls.** A script that runs locally in SYSTEM context (`ipconfig /flushdns`, service restarts, disk cleanup) needs no Graph permission. Declare `None (local SYSTEM context)` instead of inventing Graph scopes. Only scripts that call Graph API list real permissions.
-- **Notification scripts** (`.EXECUTION RunbookOnly`, `.OUTPUT Email`) run as Azure Automation runbooks with Managed Identity, send HTML email via Graph Mail API with `saveToSentItems = $false`; see `references/notification-patterns.md`.
+- **`.PERMISSIONS` reflects what the script actually calls.** A script that runs locally in SYSTEM context (`ipconfig /flushdns`, service restarts, disk cleanup) needs **no Graph permission** — declare `None (local SYSTEM context)` instead of inventing Graph scopes. Only scripts that call Graph API list real permissions.
+- **Notification scripts** (`.EXECUTION RunbookOnly`, `.OUTPUT Email`) run as Azure Automation runbooks with Managed Identity, send HTML email via Graph Mail API with `saveToSentItems = $false` — see `references/notification-patterns.md`.
 
 ---
 
 ## Verification Checklist (Before First Run)
 
-### XAML (Tier 1 + 2)
-- [ ] Parses with BOTH `XamlReader.Parse()` AND `XmlNodeReader` + `XamlReader.Load()`
-- [ ] All `{StaticResource X}` have matching `<Style x:Key="X">` in Window.Resources
-- [ ] All `&` in XAML are `&amp;`
-- [ ] `<Grid>` open/close tags balanced
-- [ ] No custom ScrollBar template (Thumb.CornerRadius doesn't exist in PS 5.1)
+Full checklist lives in `references/verification.md`; run it before the first launch:
 
-### Controls
-- [ ] Every `x:Name` in XAML has a matching `FindName()` binding
-- [ ] Every interactive button has a handler
-- [ ] All buttons have a `ToolTip`
-- [ ] All action buttons have an SVG icon (not Segoe Fluent Icons)
-
-### Colors / Theme
-- [ ] All bg/surface/border/text use `{DynamicResource}`
-- [ ] Cards/Borders have NO `IsMouseOver` triggers (only Buttons do — sole exception: StatCard KPI tiles)
-- [ ] InputBox has NO `IsMouseOver` trigger (keyboard focus only)
-
-### Behavior
-- [ ] STA check + auto-restart at top of file
-- [ ] `$ErrorActionPreference = 'Stop'` at entry point
-- [ ] `Guard-Action` wraps every interactive button handler
-- [ ] `Release-Action` is in a `finally` block (not after `try`)
-- [ ] Long operations use `Start-Job` or async runspace (never block UI thread)
-- [ ] Background jobs cleaned up on window close
-- [ ] Inline Documentation Standard applied to ALL script types (.ps1 and .sh): section purpose lines + one-liner above every function
-
-### Identity Lock (automated)
-- [ ] `scripts/Test-ToolCompliance.ps1 -ToolPath <file>` run → **zero FAIL lines**
-- [ ] Zero Segoe MDL2 / Fluent / UI Symbol references (ICON LAW)
-- [ ] GUI: canonical style keys + brush tokens present, no invented aliases
-- [ ] GUI: `$script:lastLogKey` guard present; StatusBar uses `StatusBarText`
-- [ ] Smoke-tested with Windows PowerShell 5.1 (`powershell.exe -File tool.ps1 -WhatIf`) - pwsh-only success is NOT proof; standalone `[HelpMessage()]` parses on pwsh 7 but crashes 5.1 (`scripts/Test-Delivery.ps1 -SmokeTest` automates this)
-- [ ] README has shields.io badges + Disclaimer section
-- [ ] README carries ## License / ## Disclaimer sections - a short emoji prefix is allowed (## 📜 License, ## ⚠ Disclaimer); the gate regex tolerates up to 4 symbol characters between ## and the keyword
-- [ ] README structurally matches its variant template (scripts/Test-ReadmeFidelity.ps1 -ReadmePath README.md -Variant gui|cli|intune|basic -> zero FAIL; catches wrong section order, leaked meta-instruction lines, unfilled placeholders, missing footer signature)
+- XAML parses (`XamlReader.Parse()` + `XmlNodeReader`/`Load`); every `{StaticResource}` has a key; every `&` is `&amp;`; no custom ScrollBar template.
+- Every `x:Name` is bound; every button has handler + `ToolTip` + SVG icon (never symbol fonts).
+- Theme: `{DynamicResource}` everywhere; no `IsMouseOver` on cards/inputs (buttons only, plus `StatCard`).
+- Behavior: STA restart, `$ErrorActionPreference = 'Stop'`, `Guard-Action` + `finally Release-Action`, async long ops, job cleanup, inline-docs standard.
+- Automated: `Test-ToolCompliance.ps1` zero FAIL, 5.1 smoke test (`Test-Delivery.ps1 -SmokeTest`), README fidelity FAITHFUL.
 
 For the **full PS 5.1 pitfalls list** (Thumb.CornerRadius, Join-Path, Pester 3.4, ampersand crashes, etc.), see `references/pitfalls.md`.
 
@@ -695,26 +458,7 @@ For the **full PS 5.1 pitfalls list** (Thumb.CornerRadius, Join-Path, Pester 3.4
 
 ## Writing Professional README.md Files
 
-Every PowerShell project needs a clear README. **Canonical templates live in `references/readme-template.md`** (4 variants: Basic, Intune Remediation, WPF GUI, CLI Script; about 70% shared).
-
-**Use:** pick the variant matching script type, **paste the variant template as the README's starting skeleton**, then replace `[Placeholders]`. Do not write a README from scratch. The template is the **minimum baseline**: every README must contain at least those sections in that order. You **MAY extend** with additional project-specific sections when the project warrants it (e.g., Architecture, Troubleshooting, FAQ, Changelog, Screenshots, Performance, Security Considerations) provided they follow the same design language (shields.io badges, emoji headings, tables for structured data, ```powershell/```text fences, `---` separators). Keep core order: Badges → Overview → Features → Structure → Scripts (Purpose/Logic/Exit Codes/Example) → Requirements → Intune Deployment (if pair) → Typical Workflow → [Optional Extended Sections] → Operational Notes → Disclaimer (mandatory: as-is, test in staging) → License → Author. Never remove or reorder mandatory sections to make room for extras.
-
-**Smart sectioning: sections are conditional on script type, never fixed.** Include a section only when its row says ✅:
-
-| Section | Type 1 GUI | Type 2 Intune pair | Type 3 CLI |
-|---------|:---:|:---:|:---:|
-| 🧭 Intune Deployment + Recommended Settings | ❌ | ✅ only here | ❌ |
-| 🔧 Typical Workflow (detection → remediation flow) | ❌ | ✅ only here | ❌ |
-| 🖥️ Usage / Theme notes | ✅ | ❌ | ❌ |
-| 🖼️ Screenshots (if images exist) | ✅ directly after Overview | ❌ | ❌ |
-| ⚙️ Parameters table | optional | optional | ✅ |
-| 🛡 Operational Notes | ✅ | ✅ | ✅ |
-| ⚠ Disclaimer | ✅ | ✅ | ✅ |
-| Badges (`Intune` badge, `UI/Theme` badge) | UI+Theme only | Intune only | Mode only |
-
-A multi-tool "suite" README documents each script's scope. Screenshots sit directly after Overview.
-
-**Non-Negotiable Elements (all variants):** Linked `for-the-badge` badges inside centered hero (5+ badges: PowerShell, Platform, License, Version, variant badge), quick-nav row, canonical Disclaimer section, and signature footer.
+Pick the variant matching script type from `references/readme-template.md` (Basic, Intune Remediation, WPF GUI, CLI Script), paste it as the skeleton, and replace `[Placeholders]`; never write from scratch. Mandatory order: Badges, Overview, Features, Structure, Scripts, Requirements, Intune Deployment (pairs only), Typical Workflow (pairs only), Operational Notes, Disclaimer, License, Author. Non-negotiables: 5+ `for-the-badge` badges in a centered hero, quick-nav row, verbatim Disclaimer, signature footer. Section matrix and examples live in the template file.
 
 ```markdown
 ## Disclaimer
@@ -728,10 +472,10 @@ Full templates and section examples → `references/readme-template.md` (canonic
 
 ## Hardcoded Rules From The Lessons Learned Register (READ BEFORE WRITING)
 
-These 33 non-negotiable rules are extracted from `lessons-learned.md` because they represent recurring real-world failure modes.
+These 37 non-negotiable rules are codified here because they represent recurring real-world failure modes.
 
 ### A. File I/O & Character Encoding
-1. **Never pipe here-strings with emojis to `Set-Content` in `bash` / `pwsh`** — Use `[System.IO.File]::WriteAllText($path, $content, [System.Text.UTF8Encoding]::new($false))` for UTF-8 without BOM.
+1. **Encoding is per file type** — `.ps1`/`.psm1`: UTF-8 **with BOM** via `[System.IO.File]::WriteAllText($path, $content, [System.Text.UTF8Encoding]::new($true))` (PS 5.1 needs it whenever a non-ASCII byte is present). `.md`/`.html`/`.json`/`.sh`: UTF-8 **without BOM** via `...[System.Text.UTF8Encoding]::new($false)`. Never pipe emoji here-strings through `Set-Content`.
 2. **Construct emojis via `[string][char]::ConvertFromUtf32(0xHHHH)`** (e.g. `✨=0x2728`, `📂=0x1F4C2`, `🛡=0x1F6E1`, `📜=0x1F4DC`, `⚠=0x26A0`, `🚀=0x1F680`). Never use raw multiline emoji regex in CLI.
 3. **Decode file bytes via `[System.Text.Encoding]::UTF8.GetString($bytes)`** when non-ASCII contents are inspected.
 
@@ -771,32 +515,27 @@ These 33 non-negotiable rules are extracted from `lessons-learned.md` because th
 26. **Try-scope data survival:** When HTML export consumes `$rows` from a prior try-block, always add defensive re-collection: `if (-not $rows) { $rows = <fresh-query> }`. Never trust cross-try variable survival.
 27. **Nested `$_` capture:** Before any nested `ForEach-Object` or `Where-Object` inside an outer `ForEach-Object`, capture `$rowRef = $_` and use `$rowRef.Property` inside the inner block.
 28. **Three-gate HTML verification:** After any HTML fix: (1) `[Parser]::ParseFile` = 0 errors, (2) script runs and produces HTML file, (3) count rows/cells/badges before vs after. Parser alone is not proof of data fidelity.
+29. **Smart-routing gate (v2):** Before writing, declare `OUT-GUI / OUT-REPORT / OUT-ACTION` x `PLAT-WIN / PLAT-INTUNE / PLAT-M365 / PLAT-MAC`. OUT-ACTION with an HTML helper or `Reports\` reference FAILS compliance. OUT-REPORT without dual CSV+HTML FAILS compliance. PLAT-M365 with `HKLM`/CIM/`IntuneLogs` FAILS compliance. PLAT-INTUNE without pair fields and 0/1/2 exits FAILS compliance.
+
+### H. Library Audit and Repository Hygiene
+30. **Open comment-based help with `<#`, never `<#!`.** A trailing `!` makes PowerShell ignore the whole help block. Verified with `Get-Help` on four GUI scripts.
+31. **The canonical rich header intentionally disables inline `Get-Help` when custom metadata fields are present.** Putting `.SYNOPSIS` before `.TITLE` does NOT restore it; one unrecognized dotted keyword anywhere in the block is enough. Converting those dotted fields into plain text inside `.NOTES` does make `Get-Help` work, but it FAILS `Test-ToolCompliance` (missing `.TITLE`, `.TAGS`, `.PLATFORM`, `.PERMISSIONS`, `.VERSION`, `.CHANGELOG`, `.LASTUPDATE`). Do not trade gate compliance for inline help. If inline help matters, add a separate `about_*.txt` or README. See the trade-off section in `references/pitfalls.md`.
+32. **No credential-shaped literals in shipped code.** Default client IDs and secrets to `$null`, resolve them from parameters or `$env:*_CLIENT_SECRET`, and fail with a clear message. Comments must never tell users to paste a real secret into source.
+33. **Never commit private keys, runtime logs, or generated data.** Gitignore `*.pfx`, `*.snk`, `logs/`, `events.json`, `last_scan.json`, and sample exports. Replace real-looking identities with fictional samples.
+34. **Filename hygiene:** no spaces, no `(1)` download suffixes, no version tokens in filenames. Versions belong in headers and badges. Use Verb-Noun names and keep conventional names such as `autounattend.xml` unchanged.
+35. **Same name, different behavior is a defect.** Before adding a script, search sibling repos for that filename. If it exists, extend the canonical implementation or create a clearly named compatibility wrapper; do not ship a divergent twin.
+36. **Rename atomically.** Update README links, script callers, task XML, and build config in the same commit. Keep a one-release alias for user-invoked scripts and exported functions. Recompile any `.exe` in lockstep. Case-only renames need a two-step `old → tmp → new` on Windows.
+37. **Every public repo that links to a LICENSE file must contain one.** Also add CHANGELOG and version tags, and re-generate catalogs when skills or scripts are removed.
 
 ---
 
 ## Lessons Learned Register
 
-This skill learns from its own mistakes. The **Lessons Learned Register** lives INSIDE the skill at `<skill-dir>/lessons-learned.md`. It is global and applies to every script, tool, and project the skill touches. Keep one shared register; a lesson learned in one project then protects every future build.
+This skill learns from its own mistakes. The **Lessons Learned Register** lives INSIDE the skill at `<skill-dir>/lessons-learned.md`; it is global and applies to every script, tool, and project the skill touches. Do not create project-local copies; one shared register means a lesson learned in one project protects every future build.
 
-**Before building:** read the register from the skill directory. If a listed lesson applies to the current task, follow its rule.
+**Before building:** read the recent entries at the tail of `<skill-dir>/lessons-learned.md`. The historical archive (`references/lessons-archive.md`) is intentionally empty; promoted rules live in `SKILL.md` and `references/pitfalls.md`. If a listed lesson applies to the current task, follow its rule.
 
-**Append an entry immediately when any of these happens:**
-- The user corrected your output (naming, structure, a rule you got wrong)
-- A delivered script crashed or failed at runtime (PS 5.1 incompatibility, XAML parse error, auth failure, culture-related date bug)
-- You hit a non-obvious pitfall not already in `references/pitfalls.md`
-- You discovered a new environment constraint (PS version, module availability, policy)
-
-**Entry format** (full format + example in `references/lessons-learned.md`):
-
-```markdown
-## YYYY-MM-DD | <tool name> | <area>
-- **Mistake:** what was done wrong
-- **Cause:** why it happened
-- **Fix:** what actually solved it
-- **Rule:** the reusable rule, imperative
-```
-
-**Rules:** dedupe against this register and `references/pitfalls.md` before appending; entries are evidence-based (no speculation); one line per field. When the same rule has prevented a mistake twice across sessions, propose promoting it into `references/pitfalls.md` (ask the user; never edit reference files unilaterally).
+**Append an entry immediately** when: the user corrected your output; a script crashed at runtime; you hit a pitfall missing from `references/pitfalls.md`; you found a new environment constraint. Format + worked example: `<skill-dir>/lessons-learned.md`. Rules: dedupe first; evidence-based; one line per field. To promote a twice-proven rule into `references/pitfalls.md`, ask the user; never edit references unilaterally.
 
 ---
 
@@ -825,10 +564,16 @@ Then:
 16. **`references/event-log-patterns.md`** — Windows Event Log patterns
 17. **`references/macos-patterns.md`** — macOS bash script patterns
 18. **`references/readme-template.md`** — Professional README.md template (4 variants, canonical for `SKILL.md` README section)
-19. **`references/lessons-learned.md`** — Lessons Learned Register format, triggers, and worked example
+19. **`references/lessons-learned.md`** - Intentionally empty; the register format, triggers, and worked example live in the skill-root `lessons-learned.md`
 20. **`references/advanced-capabilities.md`** — Communication Style + advanced scenarios (multi-window tools, REST API backends, self-updating tools, bulk operations, plugin architecture)
 21. **`references/exe-packaging.md`** — Ship as .exe: Enterprise patterns CodeDOM compilation, Authenticode signing, icon embedding, companion bundling, PSGallery publishing
 22. **`templates/`** - Copy-paste-ready scaffolds for every deliverable (Intune detect/remediate/notification, CLI, WPF GUI with all 19 styles, macOS, 4 README variants) + guide. TEMPLATE LOCK: copy first, customize placeholders only
+23. **`references/html-reports.md`** — IBM Carbon Dark for all HTML output (tokens, helpers, body classes, migration, fidelity audit)
+24. **`references/cli-progress.md`** — `Write-Progress` when-to-use table + verbatim pattern + Write-Log pairing
+25. **`references/verification.md`** — Pre-launch verification checklist (XAML, controls, theme, behavior, automated gates)
+26. **`references/routing-legacy.md`** — Legacy Type 1/2/3/4 tree, Type 2 vs 3 signal table, mapping to v2 routes (read only for older docs)
+27. **`references/lessons-archive.md`** - Intentionally empty historical archive; promoted rules live in the skill body and `references/pitfalls.md`
+28. **`references/win32-detection-patterns.md`** - OUT-DETECT mode: Win32 app custom detection, exit 0/1 only, no pair fields, version formats, registry views, Intune portal settings
 
 ---
 
@@ -836,7 +581,7 @@ Then:
 
 This skill encodes the **canonical enterprise design standard** for production-grade tools. It pairs with:
 
-- **`powershell-expert`**: Use for general PowerShell best practices NOT covered here: deep `CmdletBinding` parameter sets, `ShouldProcess` (`-WhatIf`/`-Confirm`), `PSResourceGet`, Windows Forms for simple dialogs, Pester testing, live verification against PowerShell Gallery. The two skills are complementary: `powershell-expert` covers *how to write PowerShell well*, this skill covers *what every tool must look and behave like*.
+- **`powershell-expert`**: use for general PowerShell best practices NOT covered here: deep `CmdletBinding` parameter sets, `ShouldProcess` (`-WhatIf`/`-Confirm`), `PSResourceGet`, Windows Forms for simple dialogs, Pester testing, live verification against PowerShell Gallery. The two skills are complementary: `powershell-expert` covers *how to write PowerShell well*, this skill covers *what every tool must look and behave like*.
 
 ---
 
@@ -854,9 +599,9 @@ This skill encodes the **canonical enterprise design standard** for production-g
 
 ## Quick Recap
 
-1. **Scaffold first from `templates/`** — never write from scratch; customize placeholders only.
-2. **Obey the 12 Laws** — Header sequence, zero symbol fonts (Law 6), no empty catch (Law 4), beside-script report paths (Law 12).
-3. **Use canonical patterns (A–U)** and tokens (Tailwind Slate for GUI, IBM Carbon Dark for HTML).
-4. **Define all 19 required XAML styles** with dynamic resources.
-5. **Verify with automated gates** before delivery.
+1. Scaffold first from `templates/`: never write from scratch; customize placeholders only.
+2. Obey the 12 Laws: header sequence, zero symbol fonts (Law 6), no empty catch (Law 4), beside-script report paths (Law 12).
+3. Use canonical patterns (A–U) and tokens (Tailwind Slate for GUI, IBM Carbon Dark for HTML).
+4. Define all 19 required XAML styles with dynamic resources.
+5. Verify with automated gates before delivery.
 

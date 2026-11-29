@@ -727,6 +727,27 @@
                                          "<tr>",
                                          "badge"
                                      ]
+                  },
+                  {
+                      "id":  41,
+                      "category":  "win32-detection",
+                      "type":  "OUT-DETECT",
+                      "difficulty":  "medium",
+                      "prompt":  "Write a custom detection script for the Win32 app Google Chrome version 158.0.8127.89 to paste into Intune Apps > Windows apps > Detection rules. It must be read-only and report installed or not installed.",
+                      "expected_output":  "A self-contained PowerShell 5.1 script copied from templates/win32-detection.template.ps1 with canonical header (.TAGS contains Win32 and Detection), no .REMEDIATIONTYPE/.PAIRSCRIPT fields, inlined canonical logging, exit 0 when detected and exit 1 when not detected, and no exit 2.",
+                      "files":  [
+
+                                ],
+                      "assertions":  [
+                                         "win32-detection.template.ps1",
+                                         ".TAGS",
+                                         "Win32",
+                                         "Initialize-Log",
+                                         "exit 0",
+                                         "exit 1",
+                                         "No .PAIRSCRIPT",
+                                         "No exit 2"
+                                     ]
                   }
               ]
 }

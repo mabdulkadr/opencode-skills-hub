@@ -1,4 +1,4 @@
-<#
+﻿<#
 .TITLE
     Embed-Xaml - GZip+Base64 XAML embedder for Tier 3 (Enterprise GUI Framework) tools.
 
@@ -31,7 +31,7 @@
     None (local execution)
 
 .AUTHOR
-    AI Generated
+    Mohammad Abdelkader Omar
 
 .VERSION
     1.0.0

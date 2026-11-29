@@ -5,6 +5,54 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ---
 
+## [1.7.0] - 2026-11-29
+
+### Added
+
+- **Win32 app custom detection mode (`OUT-DETECT`):** new `templates/win32-detection.template.ps1`, `references/win32-detection-patterns.md`, routing entries in `SKILL.md`, and eval #41. Detectors are self-contained, read-only, use exit 0/1 only, and never declare a remediation pair.
+- Version-format guidance for Chrome, 7-Zip, Notepad++ (3-part vs 4-part), and Java (`8u513`) detectors, including explicit registry-view handling.
+
+### Changed
+
+- **`Test-ToolCompliance.ps1` v1.8.0:** OUT-DETECT requires both `Win32` and `Detection` in `.TAGS` (a tool merely tagged `Win32` is no longer misclassified). Pair fields and exit 2 are not required; exit 2 now FAILs for Win32 detection. Empty files produce a clean FAIL instead of an exception. Filename prefix no longer drives classification.
+- **`Test-Delivery.ps1` v1.3.0:** `-ExpectedExitCodes` plus auto-detection lets OUT-DETECT detectors pass the smoke test with exit 0 or 1.
+- **`Test-Skill.ps1` v1.5.0:** verifies 13 templates; stale-count guard rejects `126/126`, `12 templates`, and `6 scaffolds`; SKILL.md lean budget raised to 700 lines.
+- **README:** expected self-test output updated to 131/131 and 13 templates; structure map lists the new template and reference.
+
+### Removed
+
+- All recorded lessons purged from the skill-root register and both lesson reference files (they are now empty scaffolds). Promotion into `SKILL.md` / `references/pitfalls.md` was already complete.
+- Deleted the unused `_work` scratch script, the duplicate nested `tests/Smoke.Tests.ps1`, and the nested CI workflow (its self-test job was merged into the root workflow).
+- `.gitmessage` translated to English; no non-English text remains in the skill.
+
+---
+
+## [1.6.0] - 2026-11-22
+
+### Added
+
+- **Smart Routing v2 gates (`scripts/Test-ToolCompliance.ps1` v1.6.0):** OUT-ACTION with report artifacts FAILs, OUT-REPORT without dual CSV+HTML FAILs, PLAT-M365 with HKLM/CIM FAILs; detected route printed as INFO. This finally implements Hardcoded Rule 29, previously prose-only.
+- **Encoding law (`SKILL.md` + `Test-Skill.ps1` v1.3.0):** one rule per file type (`.ps1` UTF-8 **with BOM**, `.md`/`.html`/`.json`/`.sh` UTF-8 **without BOM**). The self-test now FAILs any `.ps1` with non-ASCII bytes and no BOM; all 20 affected scripts were re-saved.
+- **README count guard:** `Test-Skill.ps1` FAILs stale `99/99` and `8 templates` strings; expected output in README updated to the real 126/126 and 12-template inventory.
+- **Duplicate-template guard:** byte-identical files under `templates/` now FAIL the self-test.
+- **`references/routing-legacy.md`:** legacy Type 1/2/3/4 tree and signal table moved out of SKILL.md (55 lines saved).
+- **`references/lessons-archive.md`:** full 147-entry register preserved at that time; the skill-root `lessons-learned.md` kept the last 20 entries (1218 → 220 lines). Superseded in 1.7.0 - both files are now empty scaffolds.
+- **`.github/workflows/ci.yml`:** runs `Test-Skill.ps1` under Windows PowerShell 5.1 and parses every `.ps1` under pwsh 7.
+
+### Changed
+
+- **`Test-ReadmeFidelity.ps1` v1.2.0:** explicit variant→template map (`intune-pair`, `suite` canonical; `intune`, `basic` backward-compatible aliases). The two intentional hardlink duplicates (`readme-intune`, `readme-basic`) were removed; no fidelity behavior is lost.
+- **Compliance gate quality:** alias check now scans code only (comments/here-strings/quoted strings stripped); `gci`/`ft`/`select`/`where` FAIL, `?`/`%` WARN. English-only check covers Arabic, Cyrillic, CJK, Kana, Hangul. Empty-catch, MessageBox, exit-code, and post-verification checks are code-only. Intune pairs FAIL when any of exit 0/1/2 is missing. Self-exemptions keyed on `$PSCommandPath` and helper properties instead of hard-coded filenames.
+- **`Test-Delivery.ps1` v1.2.0:** smoke test requires exit 0 (was 0–2 = PASS), uses a 60-second timeout, does not dot-source the target, skips headless GUI tools, passes `-WhatIf` only with `SupportsShouldProcess`, and runs subprocess gates under Windows PowerShell 5.1.
+- **`SKILL.md`:** frontmatter description shortened to 582 characters with implementation directives moved to the body; lean budget tightened from 900 to 620 lines (actual: 593).
+- Author name and feature/project/requirements sections from the local README edit were preserved.
+
+### Fixed
+
+- Removed undocumented `snippets/` folder containing the stale `Export-ProfessionalHtmlReport` helper (canonical is `Export-StandardHtmlReport`); corrected the last live prose reference in `references/pitfalls.md`.
+- Removed committed `baseline.csv` containing machine-specific absolute paths; docs now instruct generating it on demand.
+- Corrected README folder map to the four canonical README variants (cli/gui/intune-pair/suite).
+
 ---
 
 ## [1.5.0] - 2026-09-01
