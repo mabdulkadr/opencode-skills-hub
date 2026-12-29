@@ -55,8 +55,6 @@ Pin up to six repositories in the browser: **Customize your profile** → **Pinn
 
 <div align="center">
 
-Built with [**PowerShell Enterprise Admin**](https://github.com/mabdulkadr/powershell-enterprise-admin)
-
 </div>
 ```
 
