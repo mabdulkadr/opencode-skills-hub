@@ -604,4 +604,3 @@ This skill encodes the **canonical enterprise design standard** for production-g
 3. Use canonical patterns (A–U) and tokens (Tailwind Slate for GUI, IBM Carbon Dark for HTML).
 4. Define all 19 required XAML styles with dynamic resources.
 5. Verify with automated gates before delivery.
-
