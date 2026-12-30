@@ -268,8 +268,6 @@ This project and every script it contains are provided as-is with no warranty of
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mabdulkadrx)
 
-Built with [**OpenCode**](https://opencode.ai)
-
 </div>
 ## ⚙️ Requirements
 
@@ -408,7 +406,5 @@ This project and every script it contains are provided as-is with no warranty of
 [Report an Issue](https://github.com/mabdulkadr/opencode-skills-hub/issues) · [momar.tech](https://momar.tech)
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mabdulkadrx)
-
-Built with [**OpenCode**](https://opencode.ai)
 
 </div>
