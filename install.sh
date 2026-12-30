@@ -24,7 +24,10 @@ mkdir -p "$CFG/skills" "$CFG/agents" "$CFG/commands" "$CFG/rules"
 
 merge_copy() {
   # $1 = src dir, $2 = dst dir
-  src="$1"; dst="$2"
+  # NOTE: src/dst/item/name must be local - the recursive call otherwise
+  # overwrites the parent loop's variables and copies go to wrong paths.
+  local src="$1"; local dst="$2"
+  local item name
   mkdir -p "$dst"
   for item in "$src"/* "$src"/.[!.]* "$src"/..?*; do
     [ -e "$item" ] || continue
