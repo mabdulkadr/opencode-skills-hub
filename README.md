@@ -4,11 +4,12 @@
 
 **A curated collection of skills, agents, commands, and rules for [OpenCode](https://opencode.ai)**
 
-[![Skills](https://img.shields.io/badge/Skills-42-10B981?style=for-the-badge)](#-skills-catalog)
-[![Agents](https://img.shields.io/badge/Agents-8-8B5CF6?style=for-the-badge)](#-agents)
-[![Commands](https://img.shields.io/badge/Commands-3-F59E0B?style=for-the-badge)](#-commands)
-[![Rules](https://img.shields.io/badge/Rules-3-3B82F6?style=for-the-badge)](#-rules)
-[![Plugin](https://img.shields.io/badge/Plugin-skill--creator-EC4899?style=for-the-badge)](#-plugin)
+[![Skills](https://img.shields.io/badge/Skills-42-brightgreen?style=flat-square)](#-skills-catalog)
+[![Agents](https://img.shields.io/badge/Agents-8-blueviolet?style=flat-square)](#-agents)
+[![Commands](https://img.shields.io/badge/Commands-3-orange?style=flat-square)](#-commands)
+[![Rules](https://img.shields.io/badge/Rules-3-blue?style=flat-square)](#-rules)
+[![Plugin](https://img.shields.io/badge/Plugin-skill--creator-pink?style=flat-square)](#-plugin)
+[![CI](https://github.com/mabdulkadr/opencode-skills-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/mabdulkadr/opencode-skills-hub/actions)
 
 [Overview](#-overview) • [Features](#-core-features) • [Structure](#-project-structure) • [Usage](#-usage) • [Requirements](#-requirements) • [Operational Notes](#-operational-notes) • [Docs](#-docs) • [License](#-license)
 
@@ -16,7 +17,7 @@
 
 ---
 
-# 📖 Overview
+## 📋 Overview
 
 This repository is a curated, ready-to-use collection of skills, agents, commands, and rules for [OpenCode](https://opencode.ai). Drop the folders into your OpenCode config directory and they become available instantly.
 
@@ -36,7 +37,25 @@ Canonical docs live in [`docs/`](docs/): [`docs/SKILLS.md`](docs/SKILLS.md) is t
 
 ---
 
-# ✨ Core Features
+## 📑 Contents
+
+- [📋 Overview](#-overview)
+- [✨ Features](#-features)
+- [🗂️ Project Structure](#%EF%B8%8F-project-structure)
+- [⚙️ Requirements](#%EF%B8%8F-requirements)
+- [🚀 Installation](#-installation)
+- [💻 Usage](#-usage)
+- [📚 Docs](#-docs)
+- [🛡️ Safety](#%EF%B8%8F-safety)
+- [📜 Changelog](#-changelog)
+- [🤝 Contributing](#-contributing)
+- [👤 Author](#-author)
+- [📄 License](#-license)
+- [⚠️ Disclaimer](#%EF%B8%8F-disclaimer)
+
+---
+
+## ✨ Features
 
 ## ℹ️ About the Project
 
@@ -52,7 +71,7 @@ Canonical docs live in [`docs/`](docs/): [`docs/SKILLS.md`](docs/SKILLS.md) is t
 
 ---
 
-# 📂 Project Structure
+## 🗂️ Project Structure
 
 ## On-Disk Layout
 
@@ -92,7 +111,7 @@ See [`docs/SKILLS.md`](docs/SKILLS.md) for the full skills catalog and [`docs/ST
 
 # 🚀 Usage
 
-## 🧩 Skills Catalog
+## 📚 Skills Catalog
 
 42 skills, one folder each. Full descriptions and per-skill extras are in [`docs/SKILLS.md`](docs/SKILLS.md).
 
@@ -173,7 +192,7 @@ See [`docs/SKILLS.md`](docs/SKILLS.md) for the full skills catalog and [`docs/ST
 ### Platform (2)
 | Skill | Description |
 |-------|-------------|
-| `powershell-enterprise-admin` | PowerShell tooling, WPF GUIs, Intune remediation and Win32 app detection, Graph/Entra automation. |
+| [`powershell-enterprise-admin`](https://github.com/mabdulkadr/powershell-enterprise-admin) | PowerShell tooling, WPF GUIs, Intune remediation and Win32 app detection, Graph/Entra automation. **Canonical repo** — this hub no longer bundles a copy; `skills/powershell-enterprise-admin/` holds a pointer stub. |
 | `github-repo-manager` | Clean, document, standardize, publish, rename, delete, and audit GitHub repositories. |
 
 ## 🤖 Agents
@@ -220,6 +239,48 @@ npx opencode-skill-creator install --global
 ```
 
 It is not installed by `install.sh` / `install.ps1`; see [`plugins/skill-creator/README.md`](plugins/skill-creator/README.md).
+
+## 👤 Author
+
+**Mohammad Abdelkader Omar**  
+GitHub: [@mabdulkadr](https://github.com/mabdulkadr)  
+Website: [momar.tech](https://momar.tech)
+
+---
+
+## 📜 License
+
+Individual skills may carry their own licenses (see `docs/LICENSES.md` and license files inside skill folders). The collection itself is provided as-is. See [`docs/LICENSES.md`](docs/LICENSES.md).
+
+---
+
+## ⚠ Disclaimer
+
+This project and every script it contains are provided as-is with no warranty of any kind. Test in a staging environment before deploying to production. The authors assume no liability for any damage or data loss resulting from their use. Skills are sourced from third parties; please respect upstream licenses and terms.
+
+---
+
+<div align="center">
+
+⭐ **If this project saves you time, star the repo; it helps others find it.**
+
+[Report an Issue](https://github.com/mabdulkadr/opencode-skills-hub/issues) · [momar.tech](https://momar.tech)
+
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mabdulkadrx)
+
+Built with [**OpenCode**](https://opencode.ai)
+
+</div>
+## ⚙️ Requirements
+
+* [OpenCode](https://opencode.ai) installed.
+* Write access to `~/.config/opencode/` (`%USERPROFILE%\.config\opencode` on Windows).
+* Optional: `gh` CLI for `/code-review`, `pnpm` for `/scaffold-frontend-project`, Python + `uv` for `markitdown` and `deep-research`.
+* Copy whole skill folders so bundled assets stay with `SKILL.md`; see [`docs/INSTALLATION.md`](docs/INSTALLATION.md) and [`docs/SKILL-REGISTRATION.md`](docs/SKILL-REGISTRATION.md).
+
+---
+
+---
 
 ## 🚀 Installation
 
@@ -270,7 +331,7 @@ Copy-Item -Recurse .\skills\frontend-design "$cfg\skills\"
 
 Restart OpenCode after installing. See [`docs/INSTALLATION.md`](docs/INSTALLATION.md) for verification, updates, and removal.
 
-## 🧭 Usage
+## 💻 Usage
 
 * Skills are loaded by OpenCode via the `skill` tool using the skill's `name` (from `SKILL.md` frontmatter). Request explicitly: *"Use the clean-code skill to refactor this module."*
 * Agents in `agents/` are invoked as subagents (e.g. `code-simplifier` runs after code edits) or selected as primary agents.
@@ -294,16 +355,7 @@ See [`docs/USAGE.md`](docs/USAGE.md) for best practices.
 
 ---
 
-# ⚙️ Requirements
-
-* [OpenCode](https://opencode.ai) installed.
-* Write access to `~/.config/opencode/` (`%USERPROFILE%\.config\opencode` on Windows).
-* Optional: `gh` CLI for `/code-review`, `pnpm` for `/scaffold-frontend-project`, Python + `uv` for `markitdown` and `deep-research`.
-* Copy whole skill folders so bundled assets stay with `SKILL.md`; see [`docs/INSTALLATION.md`](docs/INSTALLATION.md) and [`docs/SKILL-REGISTRATION.md`](docs/SKILL-REGISTRATION.md).
-
----
-
-# 🛡 Operational Notes
+## 🛡️ Safety
 
 * The installers merge recursively and never delete anything you already have. Restart OpenCode after installing.
 * All agents are sandboxed to the current workspace and gate every edit behind approval.
@@ -313,21 +365,37 @@ See [`docs/USAGE.md`](docs/USAGE.md) for best practices.
 
 ---
 
-## 👤 Author
+## 📜 Changelog
 
-**Mohammad Abdelkader Omar**  
-GitHub: [@mabdulkadr](https://github.com/mabdulkadr)  
-Website: [momar.tech](https://momar.tech)
+See [CHANGELOG.md](CHANGELOG.md) for the version history of this hub.
 
 ---
 
-## 📜 License
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the short version, or [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for the full guide.
+
+---
+
+## 👤 Author
+
+**Mohammad Abdelkader Omar**
+
+GitHub: [@mabdulkadr](https://github.com/mabdulkadr)
+
+Website: [momar.tech](https://momar.tech)
+
+Tool page: [OpenCode Skills Hub on momar.tech](https://www.momar.tech/p/opencode-skills-hub-tool.html)
+
+---
+
+## 📄 License
 
 Individual skills may carry their own licenses (see `docs/LICENSES.md` and license files inside skill folders). The collection itself is provided as-is. See [`docs/LICENSES.md`](docs/LICENSES.md).
 
 ---
 
-## ⚠ Disclaimer
+## ⚠️ Disclaimer
 
 This project and every script it contains are provided as-is with no warranty of any kind. Test in a staging environment before deploying to production. The authors assume no liability for any damage or data loss resulting from their use. Skills are sourced from third parties; please respect upstream licenses and terms.
 
@@ -335,7 +403,7 @@ This project and every script it contains are provided as-is with no warranty of
 
 <div align="center">
 
-⭐ **If this project saves you time, star the repo; it helps others find it.**
+**⭐ If this collection saves you time, star the repo — it helps others find it.**
 
 [Report an Issue](https://github.com/mabdulkadr/opencode-skills-hub/issues) · [momar.tech](https://momar.tech)
 
