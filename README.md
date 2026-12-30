@@ -240,35 +240,6 @@ npx opencode-skill-creator install --global
 
 It is not installed by `install.sh` / `install.ps1`; see [`plugins/skill-creator/README.md`](plugins/skill-creator/README.md).
 
-## 👤 Author
-
-**Mohammad Abdelkader Omar**  
-GitHub: [@mabdulkadr](https://github.com/mabdulkadr)  
-Website: [momar.tech](https://momar.tech)
-
----
-
-## 📜 License
-
-Individual skills may carry their own licenses (see `docs/LICENSES.md` and license files inside skill folders). The collection itself is provided as-is. See [`docs/LICENSES.md`](docs/LICENSES.md).
-
----
-
-## ⚠ Disclaimer
-
-This project and every script it contains are provided as-is with no warranty of any kind. Test in a staging environment before deploying to production. The authors assume no liability for any damage or data loss resulting from their use. Skills are sourced from third parties; please respect upstream licenses and terms.
-
----
-
-<div align="center">
-
-⭐ **If this project saves you time, star the repo; it helps others find it.**
-
-[Report an Issue](https://github.com/mabdulkadr/opencode-skills-hub/issues) · [momar.tech](https://momar.tech)
-
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mabdulkadrx)
-
-</div>
 ## ⚙️ Requirements
 
 * [OpenCode](https://opencode.ai) installed.
