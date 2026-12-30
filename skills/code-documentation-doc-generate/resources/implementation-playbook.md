@@ -264,7 +264,7 @@ graph TB
 user_service:
   port: 8001
   database:
-    host: postgres.internal
+    host: postgres.example.com
     name: users_db
   jwt:
     secret: ${JWT_SECRET}
