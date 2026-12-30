@@ -372,7 +372,7 @@ This project and every script it contains are provided as-is with no warranty of
 
 <div align="center">
 
-⭐ ⭐ If this collection saves you time, star the repo — it helps others find it.**
+⭐ **If this collection saves you time, star the repo — it helps others find it.**
 
 [Report an Issue](https://github.com/mabdulkadr/opencode-skills-hub/issues) · [momar.tech](https://momar.tech)
 
